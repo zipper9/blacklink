@@ -632,8 +632,8 @@ LRESULT FlatTabCtrl::onCloseWindow(WORD /*wNotifyCode*/, WORD /*wID*/, HWND /*hW
 
 void FlatTabCtrl::switchTo(bool next)
 {
-	auto i = tabs.begin();
-	for (; i != tabs.end(); ++i)
+	if (!active) return;
+	for (auto i = tabs.begin(); i != tabs.end(); ++i)
 	{
 		if ((*i)->hWnd == active->hWnd)
 		{

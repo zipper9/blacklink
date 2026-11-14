@@ -260,9 +260,9 @@ string Identity::getTag() const
 			result = '<' + itVE->second;
 		}
 		cs.unlock();
-		snprintf(tagItem, sizeof(tagItem), ",M:%c,H:%u/%u/%u,S:%u>",
+		int len = sprintf(tagItem, ",M:%c,H:%u/%u/%u,S:%u>",
 			isTcpActive() ? 'A' : 'P', getHubsNormal(), getHubsRegistered(), getHubsOperator(), getSlots());
-		result += tagItem;
+		result.append(tagItem, len);
 		return result;
 	}
 	cs.unlock();
@@ -574,7 +574,7 @@ void Identity::getReport(string& report)
 		if (countHubs)
 		{
 			char buf[64];
-			snprintf(buf, sizeof(buf), "%u (%u/%u/%u)", countHubs, countNormal, countReg, countOp);
+			sprintf(buf, "%u (%u/%u/%u)", countHubs, countNormal, countReg, countOp);
 			appendIfValueNotEmpty(STRING(HUBS), buf);
 		}
 		if (!isNmdc)

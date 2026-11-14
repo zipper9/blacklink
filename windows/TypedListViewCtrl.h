@@ -121,16 +121,6 @@ class TypedListViewCtrl : public CWindowImpl<TypedListViewCtrl<T>, CListViewCtrl
 			return 1;
 		}
 
-		void setText(LVITEM& i, const tstring &text)
-		{
-			_tcsncpy(i.pszText, text.c_str(), static_cast<size_t>(i.cchTextMax));
-		}
-
-		void setText(LVITEM& i, const TCHAR* text)
-		{
-			i.pszText = const_cast<TCHAR*>(text);
-		}
-
 		LRESULT onGetDispInfo(int /* idCtrl */, LPNMHDR pnmh, BOOL& /* bHandled */)
 		{
 			dcassert(!destroyingItems);
@@ -141,10 +131,15 @@ class TypedListViewCtrl : public CWindowImpl<TypedListViewCtrl<T>, CListViewCtrl
 				{
 					if (di->item.mask & LVIF_TEXT)
 					{
-						di->item.mask |= LVIF_DI_SETITEM;
-						int column = findColumn(di->item.iSubItem);
-						const auto& text = ((T*)di->item.lParam)->getText(column);
-						setText(di->item, text);
+						if (di->item.pszText && di->item.cchTextMax > 0)
+						{
+							di->item.mask |= LVIF_DI_SETITEM;
+							int column = findColumn(di->item.iSubItem);
+							const auto& text = ((T*)di->item.lParam)->getText(column);
+							size_t len = std::min<size_t>(text.length(), di->item.cchTextMax - 1);
+							memcpy(di->item.pszText, text.c_str(), len * sizeof(TCHAR));
+							di->item.pszText[len] = 0;
+						}
 					}
 					if (di->item.mask & LVIF_IMAGE)
 					{

@@ -544,10 +544,10 @@ void WaitingUsersFrame::updateListItems()
 	const int itemCount = ctrlList.GetItemCount();
 	if (!itemCount) return;
 
-	const int topIndex = ctrlList.GetTopIndex();
-	const int countPerPage = ctrlList.GetCountPerPage();
 	int64_t itime = GET_TIME();
-	for (int i = topIndex; i < countPerPage; i++)
+	int first = ctrlList.GetTopIndex();
+	int last = std::min(itemCount, first + ctrlList.GetCountPerPage() + 1);
+	for (int i = first; i < last; ++i)
 	{
 		auto ii = ctrlList.getItemData(i);
 		if (ii)

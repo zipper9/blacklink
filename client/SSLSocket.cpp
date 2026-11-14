@@ -37,6 +37,8 @@ static const unsigned char alpnHTTP[] = { 8, 'h', 't', 't', 'p', '/', '1', '.', 
 #endif
 #endif
 
+static const string strSSLNewFail = "SSL_new failed";
+
 SSLSocket::SSLSocket(SSL_CTX* context, Socket::Protocol proto, bool allowUntrusted, const string& expKP) noexcept : ctx(context), ssl(nullptr), nextProto(proto), isTrustedCached(false)
 {
 	verifyData.reset(new CryptoManager::SSLVerifyData(allowUntrusted, expKP));
@@ -91,7 +93,7 @@ bool SSLSocket::waitConnected(unsigned millis)
 			return false;
 		ssl.reset(SSL_new(ctx));
 		if (!ssl)
-			checkSSL(-1);
+			throw SSLSocketException(strSSLNewFail);
 
 		if (!verifyData)
 			SSL_set_verify(ssl, SSL_VERIFY_NONE, nullptr);
@@ -178,7 +180,7 @@ bool SSLSocket::waitAccepted(unsigned millis)
 			return false;
 		ssl.reset(SSL_new(ctx));
 		if (!ssl)
-			checkSSL(-1);
+			throw SSLSocketException(strSSLNewFail);
 
 		if (!verifyData)
 			SSL_set_verify(ssl, SSL_VERIFY_NONE, nullptr);

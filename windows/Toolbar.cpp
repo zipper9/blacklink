@@ -27,7 +27,7 @@ const ToolbarButton g_ToolbarButtons[] =
 	{ IDC_AWAY,                   true,  ResourceManager::AWAY                        },
 	{ IDC_SHUTDOWN,               true,  ResourceManager::SHUTDOWN                    },
 	{ IDC_LIMITER,                true,  ResourceManager::SETCZDC_ENABLE_LIMITING     },
-	{ ID_UNUSED,                  false, ResourceManager::Strings()                   },
+	{ ID_UNUSED,                  false, R_INVALID                                    },
 	{ IDC_DISABLE_SOUNDS,         true,  ResourceManager::DISABLE_SOUNDS              },
 	{ IDC_OPEN_DOWNLOADS,         false, ResourceManager::MENU_OPEN_DOWNLOADS_DIR     },
 	{ IDC_REFRESH_FILE_LIST,      false, ResourceManager::MENU_REFRESH_FILE_LIST      },
@@ -35,9 +35,9 @@ const ToolbarButton g_ToolbarButtons[] =
 	{ IDC_QUICK_CONNECT,          false, ResourceManager::MENU_QUICK_CONNECT          },
 	{ IDC_OPEN_FILE_LIST,         false, ResourceManager::MENU_OPEN_FILE_LIST         },
 	{ IDC_RECONNECT_DISCONNECTED, false, ResourceManager::MENU_RECONNECT_DISCONNECTED },
-	{ ID_UNUSED,                  true,  ResourceManager::Strings()                   },
+	{ ID_UNUSED,                  true,  R_INVALID                                    },
 	{ IDC_DISABLE_POPUPS,         true,  ResourceManager::DISABLE_POPUPS              },
-	{ 0,                          false, ResourceManager::MENU_NOTEPAD                }
+	{ 0,                          false, R_INVALID                                    }
 };
 
 const ToolbarButton g_WinampToolbarButtons[] =
@@ -51,7 +51,7 @@ const ToolbarButton g_WinampToolbarButtons[] =
 	{ IDC_WINAMP_VOL_DOWN, false, ResourceManager::WINAMP_VOL_DOWN },
 	{ IDC_WINAMP_VOL_HALF, false, ResourceManager::WINAMP_VOL_HALF },
 	{ IDC_WINAMP_VOL_UP,   false, ResourceManager::WINAMP_VOL_UP   },
-	{ 0,                   false, ResourceManager::WINAMP_PLAY     }
+	{ 0,                   false, R_INVALID                        }
 };
 
 const MenuImage g_MenuImages[] =

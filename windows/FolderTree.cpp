@@ -138,8 +138,11 @@ void ShareEnumerator::Refresh()
 	m_dwShares = 0;
 	//Free the buffer if valid
 	if (m_pNTShareInfo)
+	{
 		m_pNTBufferFree(m_pNTShareInfo);
-		
+		m_pNTShareInfo = nullptr;
+	}
+
 	//Call the function to enumerate the shares
 	if (m_pNTShareEnum)
 	{
@@ -1249,7 +1252,8 @@ LRESULT FolderTree::onKeyDown(int /*idCtrl*/, LPNMHDR pnmh, BOOL& bHandled)
 	{
 		case VK_SPACE:
 			HTREEITEM htItem = GetSelectedItem();
-			
+			if (!htItem)
+				return 0;
 			if (!GetChecked(htItem))
 				return OnChecked(htItem, bHandled);
 			else

@@ -1351,7 +1351,7 @@ LRESULT MainFrame::onQuickSearchEditChange(WORD /*wNotifyCode*/, WORD /*wID*/, H
 		
 	// Get the text length from the combobox, then copy it into a newly allocated buffer.
 	nTextLen = ::SendMessage(hWndCombo, WM_GETTEXTLENGTH, NULL, NULL);
-	_TCHAR *pEnteredText = new _TCHAR[nTextLen + 1];
+	TCHAR* pEnteredText = new TCHAR[nTextLen + 1];
 	::SendMessage(hWndCombo, WM_GETTEXT, (WPARAM)nTextLen + 1, (LPARAM)pEnteredText);
 	::SendMessage(hWndCombo, CB_GETEDITSEL, (WPARAM)&dwStartSel, (LPARAM)&dwEndSel);
 		
@@ -1362,7 +1362,7 @@ LRESULT MainFrame::onQuickSearchEditChange(WORD /*wNotifyCode*/, WORD /*wID*/, H
 		// Try and find a string that matches the typed substring.  If one is found,
 		// set the text of the combobox to that string and set the selection to mask off
 		// the end of the matched string.
-		int nMatch = ::SendMessage(hWndCombo, CB_FINDSTRING, (WPARAM) - 1, (LPARAM)pEnteredText);
+		int nMatch = ::SendMessage(hWndCombo, CB_FINDSTRING, (WPARAM) -1, (LPARAM) pEnteredText);
 		if (nMatch != CB_ERR)
 		{
 			uint32_t nMatchedTextLen = ::SendMessage(hWndCombo, CB_GETLBTEXTLEN, (WPARAM)nMatch, 0);
@@ -1372,9 +1372,14 @@ LRESULT MainFrame::onQuickSearchEditChange(WORD /*wNotifyCode*/, WORD /*wID*/, H
 				// we copy whatever the user has already typed into the beginning of the matched string,
 				// then copy the whole shebang into the combobox.  We then set the selection to mask off
 				// the inferred portion.
-				_TCHAR * pStrMatchedText = new _TCHAR[nMatchedTextLen + 1];
+				TCHAR* pStrMatchedText = new TCHAR[nMatchedTextLen + 1];
 				::SendMessage(hWndCombo, CB_GETLBTEXT, (WPARAM)nMatch, (LPARAM)pStrMatchedText);
-				memcpy((void*)pStrMatchedText, (void*)pEnteredText, nTextLen * sizeof(_TCHAR));
+				if (nTextLen > nMatchedTextLen)
+				{
+					dcassert(0);
+					nTextLen = nMatchedTextLen;
+				}
+				memcpy(pStrMatchedText, pEnteredText, nTextLen * sizeof(TCHAR));
 				::SendMessage(hWndCombo, WM_SETTEXT, 0, (WPARAM)pStrMatchedText);
 				::SendMessage(hWndCombo, CB_SETEDITSEL, 0, MAKELPARAM(nTextLen, -1));
 				delete[] pStrMatchedText;
@@ -1983,56 +1988,29 @@ LRESULT MainFrame::onTooltipPop(int idCtrl, LPNMHDR pnmh, BOOL& /*bHandled*/)
 	return 0;
 }
 
+static int getToolbarButtonText(int id, const ToolbarButton* tb)
+{
+	for (int i = 0; tb[i].id; ++i)
+		if (tb[i].id == id) return tb[i].tooltip;
+	return -1;
+}
+
 LRESULT MainFrame::onGetToolTip(int idCtrl, LPNMHDR pnmh, BOOL& /*bHandled*/)
 {
 	LPNMTTDISPINFO pDispInfo = (LPNMTTDISPINFO)pnmh;
 	pDispInfo->szText[0] = 0;
-	
+
 	if (idCtrl != 0 && !(pDispInfo->uFlags & TTF_IDISHWND))
 	{
-		int stringId = -1;
-		switch (idCtrl)
-		{
-			case IDC_WINAMP_BACK:
-				stringId = ResourceManager::WINAMP_BACK;
-				break;
-			case IDC_WINAMP_PLAY:
-				stringId = ResourceManager::WINAMP_PLAY;
-				break;
-			case IDC_WINAMP_PAUSE:
-				stringId = ResourceManager::WINAMP_PAUSE;
-				break;
-			case IDC_WINAMP_NEXT:
-				stringId = ResourceManager::WINAMP_NEXT;
-				break;
-			case IDC_WINAMP_STOP:
-				stringId = ResourceManager::WINAMP_STOP;
-				break;
-			case IDC_WINAMP_VOL_UP:
-				stringId = ResourceManager::WINAMP_VOL_UP;
-				break;
-			case IDC_WINAMP_VOL_HALF:
-				stringId = ResourceManager::WINAMP_VOL_HALF;
-				break;
-			case IDC_WINAMP_VOL_DOWN:
-				stringId = ResourceManager::WINAMP_VOL_DOWN;
-				break;
-			case IDC_WINAMP_SPAM:
-				stringId = ResourceManager::WINAMP_SPAM;
-				break;
-		}
-		
-		for (int i = 0; g_ToolbarButtons[i].id; ++i)
-		{
-			if (g_ToolbarButtons[i].id == idCtrl)
-			{
-				stringId = g_ToolbarButtons[i].tooltip;
-				break;
-			}
-		}
+		int stringId = getToolbarButtonText(idCtrl, g_ToolbarButtons);
+		if (stringId < 0)
+			stringId = getToolbarButtonText(idCtrl, g_WinampToolbarButtons);
 		if (stringId != -1)
 		{
-			_tcsncpy(pDispInfo->lpszText, CTSTRING_I((ResourceManager::Strings)stringId), 79);
+			const auto& text = TSTRING_I((ResourceManager::Strings) stringId);
+			size_t len = std::min<size_t>(text.length(), 79);
+			memcpy(pDispInfo->lpszText, text.c_str(), len * sizeof(TCHAR));
+			pDispInfo->lpszText[len] = 0;
 			pDispInfo->uFlags |= TTF_DI_SETITEM;
 		}
 	}

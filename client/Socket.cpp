@@ -87,8 +87,8 @@ string SocketException::errorToString(int error) noexcept
 	if (msg.empty())
 	{
 		char tmp[64];
-		tmp[0] = 0;
 		snprintf(tmp, sizeof(tmp), CSTRING(UNKNOWN_ERROR), error);
+		tmp[sizeof(tmp)-1] = 0;
 		msg = tmp;
 	}
 

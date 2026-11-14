@@ -84,12 +84,8 @@ bool SysVersion::isWow64Process()
 bool SysVersion::detectWine()
 {
 	HMODULE module = GetModuleHandle(_T("ntdll.dll"));
-	if (!module)
-		return false;
-
-	bool result = GetProcAddress(module, "wine_server_call") != nullptr;
-	FreeLibrary(module);
-	return result;
+	if (!module) return false;
+	return GetProcAddress(module, "wine_server_call") != nullptr;
 }
 
 const char* SysVersion::getProcArchString()

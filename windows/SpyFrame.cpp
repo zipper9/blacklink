@@ -433,6 +433,7 @@ void SpyFrame::onTimerInternal()
 	size_t hits = ShareManager::getInstance()->getHits();
 	TCHAR buf[128];
 	_sntprintf(buf, _countof(buf), CTSTRING(SEARCHES_PER), perSecond, perMinute);
+	buf[_countof(buf)-1] = 0;
 	ctrlStatus.SetText(2, (TSTRING(TOTAL) + _T(' ') + Util::toStringW(totalCount)).c_str());
 	ctrlStatus.SetText(3, buf);
 	ctrlStatus.SetText(4, (TSTRING(HITS) + _T(' ') + Util::toStringW(hits)).c_str());

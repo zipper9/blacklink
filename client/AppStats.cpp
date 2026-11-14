@@ -53,38 +53,39 @@ string AppStats::getStats()
 {
 	char buf[2048];
 	string s;
+	int len;
 #ifdef BL_FEATURE_IP_DATABASE
 	if (DatabaseManager::isValidInstance())
 	{
 		auto dm = DatabaseManager::getInstance();
 		dm->loadGlobalRatio();
 		const auto& r = dm->getGlobalRatio();
-		snprintf(buf, sizeof(buf),
+		len = sprintf(buf,
 			"Total downloaded\t%s\n"
 			"Total uploaded\t%s\n"
 			"Upload/download ratio\t%.2f\n",
 			Util::formatBytes(r.download).c_str(),
 			Util::formatBytes(r.upload).c_str(),
 			r.download > 0 ? (double) r.upload / (double) r.download : 0);
-		s = buf;
+		s.assign(buf, len);
 	}
 #endif
 	if (ShareManager::isValidInstance())
 	{
 		auto sm = ShareManager::getInstance();
-		snprintf(buf, sizeof(buf),
+		len = sprintf(buf,
 			"Shared size\t%s\n"
 			"Shared files\t%u\n",
 			Util::formatBytes(sm->getTotalSharedSize()).c_str(),
 			static_cast<unsigned>(sm->getTotalSharedFiles()));
-		s += buf;
+		s.append(buf, len);
 	}
 
-	snprintf(buf, sizeof(buf),
+	len = sprintf(buf,
 		"Total users\t%u (on %u hubs)\n",
 		static_cast<unsigned>(ClientManager::getTotalUsers()),
 		Client::getTotalCounts());
-	s += buf;
+	s.append(buf, len);
 	s += "OS version\t";
 	s += SysVersion::getFormattedOsName();
 	s += '\n';
@@ -93,18 +94,18 @@ string AppStats::getStats()
 	MEMORYSTATUSEX ms;
 	if (SysInfo::getMemoryInfo(&ms))
 	{
-		snprintf(buf, sizeof(buf),
+		len = sprintf(buf,
 			"Memory (free / total)\t%s / %s\n",
 			Util::formatBytes(ms.ullAvailPhys).c_str(),
 			Util::formatBytes(ms.ullTotalPhys).c_str());
-		s += buf;
+		s.append(buf, len);
 	}
-	snprintf(buf, sizeof(buf),
+	len = sprintf(buf,
 		"System uptime\t%s\n"
 		"Program uptime\t%s\n",
 		Util::formatTime(SysInfo::getSysUptime()).c_str(),
 		Util::formatTime(Util::getUpTime()).c_str());
-	s += buf;
+	s.append(buf, len);
 
 	static bool psapiLoaded = false;
 	typedef BOOL (CALLBACK *LPFUNC)(HANDLE Process, PPROCESS_MEMORY_COUNTERS ppsmemCounters, DWORD cb);
@@ -123,25 +124,25 @@ string AppStats::getStats()
 		ptrGetProcessMemoryInfo(currentProcess, &pmc, sizeof(pmc));
 		if (ptrGetProcessMemoryInfo(currentProcess, &pmc, sizeof(pmc)))
 		{
-			snprintf(buf, sizeof(buf),
+			len = sprintf(buf,
 				"Working set size (peak)\t%s (%s)\n"
 				"Virtual memory (peak)\t%s (%s)\n",
 				Util::formatBytes((uint64_t) pmc.WorkingSetSize).c_str(),
 				Util::formatBytes((uint64_t) pmc.PeakWorkingSetSize).c_str(),
 				Util::formatBytes((uint64_t) pmc.PagefileUsage).c_str(),
 				Util::formatBytes((uint64_t) pmc.PeakPagefileUsage).c_str());
-			s += buf;
+			s.append(buf, len);
 		}
 	}
 
-	snprintf(buf, sizeof(buf),
+	len = sprintf(buf,
 		"Win32 GDI objects (peak)\t%d (%d)\n"
 		"Win32 User objects (peak)\t%d (%d)\n",
 		GetGuiResources(currentProcess, GR_GDIOBJECTS),
 		GetGuiResources(currentProcess, GR_GDIOBJECTS_PEAK),
 		GetGuiResources(currentProcess, GR_USEROBJECTS),
 		GetGuiResources(currentProcess, GR_USEROBJECTS_PEAK));
-	s += buf;
+	s.append(buf, len);
 
 	s += getNetworkStats();
 #ifdef FLYLINKDC_USE_SOCKET_COUNTER
@@ -226,14 +227,14 @@ string AppStats::getDiskSpaceInfo(bool onlyTotal /* = false */)
 string AppStats::getNetworkStats()
 {
 	char buf[1024];
-	snprintf(buf, sizeof(buf),
+	int len = sprintf(buf,
 		"TCP received / sent\t%s / %s\n"
 		"UDP received / sent\t%s / %s\n"
 		"TLS received / sent\t%s / %s\n",
 		Util::formatBytes(Socket::g_stats.tcp.downloaded).c_str(), Util::formatBytes(Socket::g_stats.tcp.uploaded).c_str(),
 		Util::formatBytes(Socket::g_stats.udp.downloaded).c_str(), Util::formatBytes(Socket::g_stats.udp.uploaded).c_str(),
 		Util::formatBytes(Socket::g_stats.ssl.downloaded).c_str(), Util::formatBytes(Socket::g_stats.ssl.uploaded).c_str());
-	return buf;
+	return string(buf, len);
 }
 
 string AppStats::getGlobalMemoryStatusMessage()
