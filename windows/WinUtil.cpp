@@ -1152,8 +1152,14 @@ static bool hasTreeViewDarkMode(HWND hWnd)
 {
 	static int treeViewDarkModeFlag = -1;
 	if (treeViewDarkModeFlag != -1) return treeViewDarkModeFlag != 0;
+	bool result = false;
 	ThemeWrapper theme;
-	bool result = theme.openTheme(hWnd, L"DarkMode_Explorer::TreeView");
+	if (theme.openTheme(hWnd, L"DarkMode_Explorer::TreeView"))
+	{
+		ThemeWrapper theme2;
+		theme2.openTheme(hWnd, L"TreeView");
+		result = theme2.hTheme && theme2.hTheme != theme.hTheme;
+	}
 	treeViewDarkModeFlag = result ? 1 : 0;
 	return result;
 }
