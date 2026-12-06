@@ -2,6 +2,7 @@
 #include "GeoIPPage.h"
 #include "DialogLayout.h"
 #include "WinUtil.h"
+#include "Fonts.h"
 #include "../client/Text.h"
 #include "../client/SettingsManager.h"
 #include "../client/DatabaseManager.h"
@@ -52,6 +53,7 @@ LRESULT GeoIPPage::onInitDialog(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM /*lPara
 	placeholder.DestroyWindow();
 	ScreenToClient(&rc);
 	ctrlStatus.Create(m_hWnd, rc, nullptr, WS_CHILD | WS_VISIBLE, 0, IDC_STATUS);
+	ctrlStatus.SetFont(Fonts::g_dialogFont);
 
 	fixControls();
 	updateState();

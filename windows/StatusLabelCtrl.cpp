@@ -90,6 +90,7 @@ void StatusLabelCtrl::setText(const tstring& s)
 
 void StatusLabelCtrl::draw(HDC hdc, const RECT& rc)
 {
+	SetTextColor(hdc, GetSysColor(COLOR_WINDOWTEXT));
 	LRESULT br = GetParent().SendMessage(WM_CTLCOLORSTATIC, (WPARAM) hdc, (LPARAM) m_hWnd);
 	if (br) FillRect(hdc, &rc, (HBRUSH) br);
 	int x = rc.left;
