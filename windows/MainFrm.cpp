@@ -780,6 +780,7 @@ LRESULT MainFrame::onTimer(UINT /*uMsg*/, WPARAM wParam, LPARAM /*lParam*/, BOOL
 	if (useTrayIcon && hasPM)
 		setTrayIcon(((tick / 1000) & 1) ? TRAY_ICON_NORMAL : TRAY_ICON_PM);
 
+	DirectoryListingFrame::handleTimer(tick);
 	PopupManager::getInstance()->autoRemove(tick);
 
 	PROCESS_MEMORY_COUNTERS pmc = { 0 };

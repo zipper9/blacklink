@@ -51,6 +51,8 @@ static const char* THREAD_NAME = "DirectoryListingLoader";
 
 DirectoryListingFrame::FrameMap DirectoryListingFrame::activeFrames;
 
+uint64_t DirectoryListingFrame::timeSetWindowTitle = 0;
+
 const int DirectoryListingFrame::columnId[] =
 {
 	COLUMN_FILENAME,
@@ -192,12 +194,10 @@ DirectoryListingFrame* DirectoryListingFrame::findFrame(const UserPtr& user, boo
 }
 
 DirectoryListingFrame::DirectoryListingFrame(const HintedUser &user, DirectoryListing *dl, bool browsing) :
-	TimerHelper(m_hWnd),
 	treeContainer(WC_TREEVIEW, this, CONTROL_MESSAGE_MAP),
 	listContainer(WC_LISTVIEW, this, CONTROL_MESSAGE_MAP),
 	navHistoryIndex(0),
 	typedHistoryState(0),
-	setWindowTitleTick(0),
 	browsing(browsing),
 	ownList(user.user->isMe()),
 	treeRoot(nullptr), selectedDir(nullptr), treeViewFocused(false), hTheme(nullptr),
@@ -271,7 +271,6 @@ DirectoryListingFrame* DirectoryListingFrame::findFrameByID(uint64_t id)
 
 void DirectoryListingFrame::updateWindowTitle()
 {
-	setWindowTitleTick = 0;
 	if (dclstFlag)
 	{
 		setWindowTitle(Text::toT(Util::getFileName(getFileName())));
@@ -437,7 +436,6 @@ LRESULT DirectoryListingFrame::onCreate(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM
 
 	navWnd.initToolbars(this);
 	disableControls();
-	createTimer(1000);
 
 	SettingsManager::instance.addListener(this);
 	closed = false;
@@ -2110,6 +2108,18 @@ void DirectoryListingFrame::closeAllOffline()
 	}
 }
 
+void DirectoryListingFrame::handleTimer(uint64_t tick)
+{
+	bool updateTitle = false;
+	if (tick >= timeSetWindowTitle)
+	{
+		timeSetWindowTitle = tick + 10000;
+		updateTitle = true;
+	}
+	for (auto i = activeFrames.cbegin(); i != activeFrames.cend(); ++i)
+		i->second->onTimer(updateTitle);
+}
+
 LRESULT DirectoryListingFrame::onCopy(WORD /*wNotifyCode*/, WORD wID, HWND /*hWndCtl*/, BOOL& /*bHandled*/)
 {
 	if (wID == IDC_COPY_NICK)
@@ -2269,7 +2279,6 @@ LRESULT DirectoryListingFrame::onCopyFolder(WORD /*wNotifyCode*/, WORD wID, HWND
 
 LRESULT DirectoryListingFrame::onClose(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM /*lParam*/, BOOL& bHandled)
 {
-	destroyTimer();
 	closing = true;
 	CWaitCursor waitCursor;
 	if (loading)
@@ -3173,13 +3182,8 @@ LRESULT DirectoryListingFrame::onNavigation(WORD /*wNotifyCode*/, WORD wID, HWND
 	return 0;
 }
 
-LRESULT DirectoryListingFrame::onTimer(UINT /*uMsg*/, WPARAM wParam, LPARAM lParam, BOOL& bHandled)
+void DirectoryListingFrame::onTimer(bool updateTitle)
 {
-	if (!checkTimerID(wParam))
-	{
-		bHandled = FALSE;
-		return 0;
-	}
 	if (loading)
 	{
 		csProgress.lock();
@@ -3201,10 +3205,9 @@ LRESULT DirectoryListingFrame::onTimer(UINT /*uMsg*/, WPARAM wParam, LPARAM lPar
 	{
 		if (listItemChanged)
 			updateStatus();
-		else if (++setWindowTitleTick == 10)
+		else if (updateTitle)
 			updateWindowTitle();
 	}
-	return 0;
 }
 
 void DirectoryListingFrame::setPaneRect(int pane, const RECT& rcPane)

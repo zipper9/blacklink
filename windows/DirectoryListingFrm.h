@@ -23,7 +23,6 @@
 #include "TypedListViewCtrl.h"
 #include "UCHandler.h"
 #include "ImageLists.h"
-#include "TimerHelper.h"
 #include "CustomDrawHelpers.h"
 #include "BaseHandlers.h"
 #include "UserInfoBaseHandler.h"
@@ -47,7 +46,6 @@ class DirectoryListingFrame : public MDITabChildWindowImpl<DirectoryListingFrame
 	public UserInfoBaseHandler<DirectoryListingFrame, DL_FRAME_TRAITS>,
 	public UCHandler<DirectoryListingFrame>, private SettingsManagerListener,
 	public InternetSearchBaseHandler,
-	private TimerHelper,
 	public CMessageFilter,
 	protected NavigationBar::Callback,
 	protected SplitWndBase::Callback
@@ -60,6 +58,7 @@ class DirectoryListingFrame : public MDITabChildWindowImpl<DirectoryListingFrame
 		static void openWindow(const HintedUser& user, const string& txt, int64_t speed);
 		static void closeAll();
 		static void closeAllOffline();
+		static void handleTimer(uint64_t tick);
 		static DirectoryListingFrame* findFrame(const UserPtr& user, bool browsing);
 
 		typedef MDITabChildWindowImpl<DirectoryListingFrame> baseClass;
@@ -127,7 +126,6 @@ class DirectoryListingFrame : public MDITabChildWindowImpl<DirectoryListingFrame
 		MESSAGE_HANDLER(WM_CREATE, onCreate)
 		MESSAGE_HANDLER(WM_CONTEXTMENU, onContextMenu)
 		MESSAGE_HANDLER(WM_CLOSE, onClose)
-		MESSAGE_HANDLER(WM_TIMER, onTimer)
 		MESSAGE_HANDLER(WM_SETFOCUS, onSetFocus)
 		MESSAGE_HANDLER(FTM_CONTEXTMENU, onTabContextMenu)
 		MESSAGE_HANDLER(FTM_GETOPTIONS, onTabGetOptions)
@@ -241,7 +239,6 @@ class DirectoryListingFrame : public MDITabChildWindowImpl<DirectoryListingFrame
 		LRESULT onShowDuplicates(WORD /*wNotifyCode*/, WORD wID, HWND /*hWndCtl*/, BOOL& /*bHandled*/);
 		LRESULT onGoToOriginal(WORD /*wNotifyCode*/, WORD wID, HWND /*hWndCtl*/, BOOL& /*bHandled*/);
 		LRESULT onLocateInQueue(WORD /*wNotifyCode*/, WORD wID, HWND /*hWndCtl*/, BOOL& /*bHandled*/);
-		LRESULT onTimer(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM /*lParam*/, BOOL& /*bHandled*/);
 
 		void downloadSelected(const tstring& target, bool view = false,  QueueItem::Priority prio = QueueItem::DEFAULT);
 		void downloadSelected(bool view = false, QueueItem::Priority prio = QueueItem::DEFAULT)
@@ -410,6 +407,7 @@ class DirectoryListingFrame : public MDITabChildWindowImpl<DirectoryListingFrame
 		void destroyMenus();
 		void performDefaultAction(int index);
 		void onTab();
+		void onTimer(bool updateTitle);
 
 		class ItemInfo
 		{
@@ -510,7 +508,6 @@ class DirectoryListingFrame : public MDITabChildWindowImpl<DirectoryListingFrame
 
 		bool offline;
 		tstring lastHubName;
-		int setWindowTitleTick;
 
 		std::unique_ptr<DirectoryListing> dl;
 		std::atomic_bool abortFlag;
@@ -529,6 +526,7 @@ class DirectoryListingFrame : public MDITabChildWindowImpl<DirectoryListingFrame
 
 		typedef std::map<HWND, DirectoryListingFrame*> FrameMap;
 		static FrameMap activeFrames;
+		static uint64_t timeSetWindowTitle;
 
 		void on(SettingsManagerListener::ApplySettings) override;
 		void redraw()
