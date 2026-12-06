@@ -43,6 +43,8 @@
 static const unsigned USER_CHECK_INTERVAL = 60000;
 static const unsigned USER_CHECK_VALIDITY = 60 * 60000;
 
+static const size_t SHA256_BASE32_LEN = (256 + 4) / 5;
+
 std::atomic<uint32_t> Client::g_counts[COUNT_UNCOUNTED];
 
 #ifdef _DEBUG
@@ -433,17 +435,19 @@ void Client::onConnected() noexcept
 	updateActivityL();
 	ip = clientSock->getIp();
 	int af = ip.type;
-	if (clientSock->isSecure() && keyprint.compare(0, 7, "SHA256/", 7) == 0)
+	if (clientSock->isSecure() && keyprint.length() == 7 + SHA256_BASE32_LEN && keyprint.compare(0, 7, "SHA256/", 7) == 0)
 	{
 		const auto kp = clientSock->getKeyprint();
-		if (!kp.empty())
+		if (kp.size() == 32)
 		{
-			vector<uint8_t> kp2v(kp.size());
-			Util::fromBase32(keyprint.c_str() + 7, &kp2v[0], kp2v.size());
-			if (!std::equal(kp.begin(), kp.end(), kp2v.begin()))
+			uint8_t data[32];
+			bool error;
+			Util::fromBase32(keyprint.c_str() + 7, data, sizeof(data), &error);
+			if (error || memcmp(kp.data(), data, 32))
 			{
 				state = STATE_DISCONNECTED;
 				csState.unlock();
+				clientSock->disconnect(false);
 				fire(ClientListener::ClientFailed(), this, STRING(KEYPRINT_MISMATCH));
 				return;
 			}
