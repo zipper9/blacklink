@@ -46,6 +46,7 @@ class ExListViewCtrl : public CWindowImpl<ExListViewCtrl, CListViewCtrl, CContro
 		MESSAGE_HANDLER(WM_CHAR, onChar)
 		CHAIN_MSG_MAP(arrowBase)
 		END_MSG_MAP()
+
 		bool isRedraw();
 		void setSort(int aColumn, int aType, bool aAscending = true, int (*aFun)(LPARAM, LPARAM) = nullptr)
 		{
@@ -97,15 +98,10 @@ class ExListViewCtrl : public CWindowImpl<ExListViewCtrl, CListViewCtrl, CContro
 			ascending = s;
 			updateArrow();
 		}
-		int getSortColumn() const
-		{
-			return sortColumn;
-		}
-		int getSortType() const
-		{
-			return sortType;
-		}
-		
+
+		int getSortColumn() const { return sortColumn; }
+		int getSortType() const { return sortType; }
+
 		int insert(int nItem, const TStringList& aList, int iImage = 0, LPARAM lParam = 0);
 		int insert(const TStringList& aList, int iImage = 0, LPARAM lParam = 0);
 		int insert(int nItem, const tstring& aString, int iImage = 0, LPARAM lParam = 0)
@@ -128,37 +124,32 @@ class ExListViewCtrl : public CWindowImpl<ExListViewCtrl, CListViewCtrl, CContro
 			fi.psz = aText.c_str();
 			return FindItem(&fi, aStart);
 		}
+
 		int moveItem(int oldPos, int newPos);
+
 		void setSortDirection(bool aAscending)
 		{
 			setSort(sortColumn, sortType, aAscending, fun);
 		}
-		
+
 		static int CALLBACK CompareFunc(LPARAM lParam1, LPARAM lParam2, LPARAM lParamSort);
 		LRESULT onChar(UINT /*msg*/, WPARAM /*wParam*/, LPARAM /*lParam*/, BOOL& bHandled);
-		
-		LRESULT onCustomDraw(int /*idCtrl*/, LPNMHDR pnmh, BOOL& bHandled)
-		{
-			return CDRF_DODEFAULT;
-		}
 
 		tstring ExGetItemTextT(int line, int col) const
 		{
-			TCHAR buf[256];
+			TCHAR buf[260];
 			GetItemText(line, col, buf, _countof(buf));
 			return buf;
 		}
-		
+
 		string ExGetItemText(int line, int col) const;
-		
+
 		template<class T> static int compare(const T& a, const T& b)
 		{
 			return (a < b) ? -1 : ((a == b) ? 0 : 1);
 		}
-		
+
 		ExListViewCtrl() : sortType(SORT_STRING), ascending(true), sortColumn(-1), fun(nullptr) { }
-		
-		~ExListViewCtrl() { }
 };
 
 #endif // !defined(EX_LIST_VIEW_CTRL_H)

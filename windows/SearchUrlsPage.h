@@ -28,7 +28,6 @@ class SearchUrlsPage : public CPropertyPage<IDD_SEARCH_URLS_PAGE>, public PropPa
 		NOTIFY_HANDLER(IDC_MENU_ITEMS, NM_DBLCLK, onDblClick)
 		NOTIFY_HANDLER(IDC_MENU_ITEMS, LVN_ITEMCHANGED, onItemChanged)
 		NOTIFY_HANDLER(IDC_MENU_ITEMS, LVN_KEYDOWN, onKeyDown)
-		NOTIFY_HANDLER(IDC_MENU_ITEMS, NM_CUSTOMDRAW, ctrlList.onCustomDraw)
 		END_MSG_MAP()
 
 		LRESULT onInitDialog(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM /*lParam*/, BOOL& /*bHandled*/);

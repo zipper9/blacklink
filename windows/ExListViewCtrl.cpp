@@ -32,32 +32,22 @@ int ExListViewCtrl::moveItem(int oldPos, int newPos)
 	lvi.mask = LVIF_IMAGE | LVIF_INDENT | LVIF_PARAM | LVIF_STATE;
 	GetItem(&lvi);
 	TStringList l;
-	const int l_cnt = GetHeader().GetItemCount();
-	l.reserve(l_cnt);
-	for (int j = 0; j < l_cnt; j++)
-	{
+	const int count = GetHeader().GetItemCount();
+	l.reserve(count);
+	for (int j = 0; j < count; j++)
 		l.push_back(ExGetItemTextT(oldPos, j));
-	}
 	int i = 0;
 	{
 		CLockRedraw<> lockRedraw(m_hWnd);
-		
 		if (oldPos < newPos)
-		{
 			lvi.iItem = newPos + 1;
-		}
 		else
-		{
 			lvi.iItem = newPos;
-		}
 		i = InsertItem(&lvi);
 		int m = 0;
 		for (auto k = l.cbegin(); k != l.cend(); ++k, m++)
-		{
 			SetItemText(i, m, k->c_str());
-		}
 		EnsureVisible(i, FALSE);
-		
 		if (i < oldPos)
 			DeleteItem(oldPos + 1);
 		else
@@ -66,13 +56,13 @@ int ExListViewCtrl::moveItem(int oldPos, int newPos)
 	RECT rc;
 	GetItemRect(i, &rc, LVIR_BOUNDS);
 	InvalidateRect(&rc);
-	
 	return i;
 }
 
 int ExListViewCtrl::insert(const TStringList& aList, int iImage, LPARAM lParam)
 {
-	TCHAR buf[128];
+	static const unsigned BUF_SIZE = 260;
+	TCHAR buf[BUF_SIZE];
 	int loc = 0;
 	const int count = GetItemCount();
 	LVITEM a = {0};
@@ -97,7 +87,6 @@ int ExListViewCtrl::insert(const TStringList& aList, int iImage, LPARAM lParam)
 	}
 	else
 	{
-	
 		const tstring& b = aList[sortColumn];
 		const int c = _tstoi(b.c_str());
 		const double f = _tstof(b.c_str());
@@ -120,22 +109,22 @@ int ExListViewCtrl::insert(const TStringList& aList, int iImage, LPARAM lParam)
 			
 			if (comp == SORT_STRING)
 			{
-				GetItemText(loc, sortColumn, buf, 128);
+				GetItemText(loc, sortColumn, buf, BUF_SIZE);
 				comp = compare(b, tstring(buf));
 			}
 			else if (comp == SORT_STRING_NOCASE)
 			{
-				GetItemText(loc, sortColumn, buf, 128);
+				GetItemText(loc, sortColumn, buf, BUF_SIZE);
 				comp =  stricmp(b.c_str(), buf);
 			}
 			else if (comp == SORT_INT)
 			{
-				GetItemText(loc, sortColumn, buf, 128);
+				GetItemText(loc, sortColumn, buf, BUF_SIZE);
 				comp = compare(c, _tstoi(buf));
 			}
 			else if (comp == SORT_FLOAT)
 			{
-				GetItemText(loc, sortColumn, buf, 128);
+				GetItemText(loc, sortColumn, buf, BUF_SIZE);
 				comp = compare(f, _tstof(buf));
 			}
 			
@@ -210,12 +199,14 @@ int ExListViewCtrl::insert(int nItem, const TStringList& aList, int iImage, LPAR
 	return i;
 	
 }
+
 int CALLBACK ExListViewCtrl::CompareFunc(LPARAM lParam1, LPARAM lParam2, LPARAM lParamSort)
 {
+	static const unsigned BUF_SIZE = 260;
 	ExListViewCtrl* p = (ExListViewCtrl*) lParamSort;
-	TCHAR buf[128];
-	TCHAR buf2[128];
-	
+	TCHAR buf[BUF_SIZE];
+	TCHAR buf2[BUF_SIZE];
+
 	int na = (int)lParam1;
 	int nb = (int)lParam2;
 	// This is a trick, so that if fun() returns something bigger than one, use the
@@ -227,26 +218,26 @@ int CALLBACK ExListViewCtrl::CompareFunc(LPARAM lParam1, LPARAM lParam2, LPARAM 
 	}
 	if (result == SORT_STRING)
 	{
-		p->GetItemText(na, p->sortColumn, buf, 128);
-		p->GetItemText(nb, p->sortColumn, buf2, 128);
+		p->GetItemText(na, p->sortColumn, buf, BUF_SIZE);
+		p->GetItemText(nb, p->sortColumn, buf2, BUF_SIZE);
 		result = Util::defaultSort(buf, buf2, false);
 	}
 	else if (result == SORT_STRING_NOCASE)
 	{
-		p->GetItemText(na, p->sortColumn, buf, 128);
-		p->GetItemText(nb, p->sortColumn, buf2, 128);
+		p->GetItemText(na, p->sortColumn, buf, BUF_SIZE);
+		p->GetItemText(nb, p->sortColumn, buf2, BUF_SIZE);
 		result = Util::defaultSort(buf, buf2, true);
 	}
 	else if (result == SORT_INT)
 	{
-		p->GetItemText(na, p->sortColumn, buf, 128);
-		p->GetItemText(nb, p->sortColumn, buf2, 128);
+		p->GetItemText(na, p->sortColumn, buf, BUF_SIZE);
+		p->GetItemText(nb, p->sortColumn, buf2, BUF_SIZE);
 		result = compare(_tstoi(buf), _tstoi(buf2));
 	}
 	else if (result == SORT_FLOAT)
 	{
-		p->GetItemText(na, p->sortColumn, buf, 128);
-		p->GetItemText(nb, p->sortColumn, buf2, 128);
+		p->GetItemText(na, p->sortColumn, buf, BUF_SIZE);
+		p->GetItemText(nb, p->sortColumn, buf2, BUF_SIZE);
 		result = compare(_tstof(buf), _tstof(buf2));
 	}
 	if (!p->ascending)
@@ -261,7 +252,6 @@ LRESULT ExListViewCtrl::onChar(UINT /*msg*/, WPARAM /*wParam*/, LPARAM /*lParam*
 		const int count = GetItemCount();
 		for (int i = 0; i < count; ++i)
 			ListView_SetItemState(m_hWnd, i, LVIS_SELECTED, LVIS_SELECTED);
-			
 		return 0;
 	}
 	bHandled = FALSE;
