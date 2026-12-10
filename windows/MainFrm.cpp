@@ -626,7 +626,8 @@ LRESULT MainFrame::onCreate(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM /*lParam*/,
 	
 	mainIcon = HIconWrapper(IDR_MAINFRAME);
 	pmIcon = HIconWrapper(IDR_TRAY_AND_TASKBAR_PM);
-	
+
+	useTrayIcon = ss->getBool(Conf::USE_TRAY_ICON);
 	if (useTrayIcon) setTrayIcon(TRAY_ICON_NORMAL);
 
 	Util::setAway(away, true);
@@ -1891,6 +1892,7 @@ LRESULT MainFrame::onSettings(WORD /*wNotifyCode*/, WORD /*wID*/, HWND /*hWndCtl
 	cs->unlockRead();
 	COLORREF prevTextColor = Colors::g_textColor;
 	COLORREF prevBgColor = Colors::g_bgColor;
+	bool prevTrayIcon = useTrayIcon;
 
 	if (dlg.DoModal(m_hWnd) != IDOK)
 		return 0;
@@ -1967,6 +1969,10 @@ LRESULT MainFrame::onSettings(WORD /*wNotifyCode*/, WORD /*wID*/, HWND /*hWndCtl
 		for (HWND hWnd : v)
 			::SendMessage(hWnd, WMU_CHANGE_FONT, 0, 0);
 	}
+
+	useTrayIcon = ss->getBool(Conf::USE_TRAY_ICON);
+	if (useTrayIcon != prevTrayIcon)
+		setTrayIcon(useTrayIcon ? TRAY_ICON_NORMAL : TRAY_ICON_NONE);
 
 	if (!ss->getBool(Conf::SHOW_CURRENT_SPEED_IN_TITLE))
 		SetWindowText(getAppNameVerT().c_str());
@@ -2114,7 +2120,7 @@ LRESULT MainFrame::onSize(UINT /*uMsg*/, WPARAM wParam, LPARAM /*lParam*/, BOOL&
 		if (!appMinimized)
 		{
 			appMinimized = true;
-			if (optMinimizeTray != WinUtil::isShift())
+			if (useTrayIcon && optMinimizeTray != WinUtil::isShift())
 			{
 				ShowWindow(SW_HIDE);
 				if (optReducePriority)

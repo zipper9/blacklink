@@ -160,6 +160,7 @@ void Conf::initUiSettings()
 	s->addBool(APP_DPI_AWARE, "AppDpiAware");
 	s->addBool(SHOW_GRIDLINES, "ShowGrid");
 	s->addBool(SHOW_INFOTIPS, "ShowInfoTips", true);
+	s->addBool(USE_TRAY_ICON, "UseTrayIcon", true);
 	s->addBool(USE_SYSTEM_ICONS, "UseSystemIcons", true);
 	s->addBool(MDI_MAXIMIZED, "MDIMaxmimized", true);
 	s->addBool(TOGGLE_ACTIVE_WINDOW, "ToggleActiveWindow", true);

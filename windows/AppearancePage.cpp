@@ -46,6 +46,7 @@ static const PropPage::ListItem listItems[] =
 {
 	{ Conf::MINIMIZE_ON_STARTUP, ResourceManager::SETTINGS_MINIMIZE_ON_STARTUP },
 	{ Conf::MINIMIZE_ON_CLOSE, ResourceManager::MINIMIZE_ON_CLOSE },
+	{ Conf::USE_TRAY_ICON, ResourceManager::SETTINGS_USE_TRAY_ICON },
 	{ Conf::MINIMIZE_TRAY, ResourceManager::SETTINGS_MINIMIZE_TRAY },
 	{ Conf::SHOW_CURRENT_SPEED_IN_TITLE, ResourceManager::SHOW_CURRENT_SPEED_IN_TITLE },
 	{ Conf::SORT_FAVUSERS_FIRST, ResourceManager::SETTINGS_SORT_FAVUSERS_FIRST },
