@@ -2,7 +2,6 @@
 #define COMMAND_CALLBACK_H_
 
 #include "typedefs.h"
-#include "Severity.h"
 
 class CommandCallback
 {

@@ -3460,14 +3460,14 @@ void DirectoryListingFrame::onTab()
 {
 	HWND focus = ::GetFocus();
 	HWND hWnd[] = { ctrlTree.m_hWnd, ctrlList.m_hWnd };
-	int index = -1;
-	for (int i = 0; i < _countof(hWnd); i++)
+	unsigned index = UINT_MAX;
+	for (unsigned i = 0; i < _countof(hWnd); i++)
 		if (focus == hWnd[i])
 		{
 			index = i;
 			break;
 		}
-	if (index >= 0)
+	if (index != UINT_MAX)
 	{
 		index += WinUtil::isCtrl() ? -1 : 1;
 		index %= _countof(hWnd);

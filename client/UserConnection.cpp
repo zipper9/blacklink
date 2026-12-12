@@ -864,7 +864,7 @@ void UserConnection::setUploadLimit(int lim)
 			socket->setMaxSpeed(0);
 			break;
 		default:
-			socket->setMaxSpeed(lim * 1024);
+			socket->setMaxSpeed(int64_t(lim) << 10);
 	}
 }
 

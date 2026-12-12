@@ -1443,7 +1443,8 @@ void AdcHub::password(const string& pwd, bool setPassword)
 			storedPassword = pwd;
 		if (state != STATE_VERIFY)
 			return;
-		if (!salt.empty())
+		// Note: 1-character salt is invalid since it decodes to 0 bytes
+		if (salt.length() > 1)
 		{
 			size_t saltBytes = salt.size() * 5 / 8;
 			std::unique_ptr<uint8_t[]> buf(new uint8_t[saltBytes]);
