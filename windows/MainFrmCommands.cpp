@@ -110,7 +110,8 @@ bool MainFrame::processCommand(const ParsedCommand& pc, Result& res)
 			}
 			if (pc.args[0] == "ja")
 			{
-				string spam = Players::getJASpam();
+				auto mainFrame = MainFrame::getMainFrame();
+				string spam = Players::getJASpam(mainFrame ? mainFrame->getJAControl() : nullptr);
 				checkPlayerMessage(spam, res, ResourceManager::JA_NOT_RUN, ResourceManager::JA_NOT_RUN);
 				return true;
 			}

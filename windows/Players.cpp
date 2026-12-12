@@ -16,10 +16,8 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 
-
 #include "stdafx.h"
 #include "Players.h"
-#include "WinUtil.h"
 #include "../client/Text.h"
 #include "../client/Util.h"
 #include "../client/PathUtil.h"
@@ -28,7 +26,9 @@
 #include "../client/SettingsManager.h"
 #include "../client/File.h"
 #include "../client/ShareManager.h"
-#include "MainFrm.h"
+#include "../client/StrUtil.h"
+#include "WinUtil.h"
+#include "ConfUI.h"
 
 #include "iTunesCOMInterface.h"
 #include "WMPlayerRemoteApi.h"
@@ -36,15 +36,8 @@
 #include "JAControl.h"
 #include "QCDCtrlMsgs.h"
 
-#include <atlwin.h>
-#include <atlcomtime.h>
 #include <control.h>
 #include <strmif.h> // error with missing ddraw.h, get it from MS DirectX SDK
-
-#include "boost/algorithm/string/replace.hpp"
-
-#include <cstdlib>
-#include <cstring>
 
 static string getMagnetByPath(const string& file)
 {
@@ -62,6 +55,13 @@ static string formatParams(int setting, const StringMap& params)
 	return Util::formatParams(ss->getString(setting), params, false);
 }
 
+static string bstrToString(const BSTR bs)
+{
+	size_t len = *(const uint32_t*)(bs - 2) / 2;
+	string tmp;
+	return Text::wideToUtf8(bs, len, tmp);
+}
+
 // This is GPLed, and copyright (mostly) my anonymous friend
 // - Todd Pederzani
 string Players::getItunesSpam(HWND playerWnd /*= NULL*/)
@@ -71,115 +71,101 @@ string Players::getItunesSpam(HWND playerWnd /*= NULL*/)
 	{
 		// Pointer
 		IiTunes *iITunes;
-		
+
 		// Load COM library
 		CoInitialize(NULL);
-		
+
 		// Others
 		StringMap params;
-		
+
 		// note - CLSID_iTunesApp and IID_IiTunes are defined in iTunesCOMInterface_i.c
 		//Create an instance of the top-level object.  iITunes is an interface pointer to IiTunes.  (weird capitalization, but that's how Apple did it)
 		if (SUCCEEDED(::CoCreateInstance(CLSID_iTunesApp, NULL, CLSCTX_LOCAL_SERVER, IID_IiTunes, (PVOID *)&iITunes)))
 		{
-			long length(0), elapsed;
-			
+			long length = 0, elapsed;
+
 			//pTrack is a pointer to the track.  This gets passed to other functions to get track data.  wasTrack lets you check if the track was grabbed.
-			IITTrack *pTrack = 0;
+			IITTrack *pTrack = nullptr;
 			//Sanity check -- should never fail if CoCreateInstance succeeded.  You may want to use this for debug output if it does ever fail.
-			if (SUCCEEDED(iITunes->get_CurrentTrack(&pTrack)) && pTrack != NULL)
+			if (SUCCEEDED(iITunes->get_CurrentTrack(&pTrack)) && pTrack)
 			{
-				//Get album, then call ::COLE2T() to convert the text to array
-				BSTR album;
+				//Get album
+				BSTR album = nullptr;
 				pTrack->get_Album(&album);
-				if (album != NULL)
+				if (album)
 				{
-					::COLE2T Album(album);
-					params["album"] = Text::fromT(Album.m_szBuffer);
+					params["album"] = bstrToString(album);
+					SysFreeString(album);
 				}
-				
+
 				//Same for artist
-				BSTR artist;
+				BSTR artist = nullptr;
 				pTrack->get_Artist(&artist);
-				if (artist != NULL)
+				if (artist)
 				{
-					::COLE2T Artist(artist);
-					params["artist"] = Text::fromT(Artist.m_szBuffer);
+					params["artist"] = bstrToString(artist);
+					SysFreeString(artist);
 				}
-				
+
 				//Track name (get_Name is inherited from IITObject, of which IITTrack is derived)
-				BSTR name;
+				BSTR name = nullptr;
 				pTrack->get_Name(&name);
-				if (name != NULL)
+				if (name)
 				{
-					::COLE2T Name(name);
-					params["title"] = Text::fromT(Name.m_szBuffer);
+					params["title"] = bstrToString(name);
+					SysFreeString(name);
 				}
-				
+
 				// Genre
-				BSTR genre;
+				BSTR genre = nullptr;
 				pTrack->get_Genre(&genre);
-				if (genre != NULL)
+				if (genre)
 				{
-					::COLE2T Genre(name);
-					params["genre"] = Text::fromT(Genre.m_szBuffer);
+					params["genre"] = bstrToString(genre);
+					SysFreeString(genre);
 				}
-				
+
 				//Total song time
 				pTrack->get_Duration(&length);
 				if (length > 0)
-				{
 					params["length"] = Util::formatSeconds(length);    // <--- once more with feeling
-				}
-				
+
 				//Bitrate
-				long bitrate;
+				long bitrate = 0;
 				pTrack->get_BitRate(&bitrate);
 				if (bitrate > 0)
-				{
 					params["bitrate"] = Util::toString(bitrate) + "kbps";    //<--- I'm not gonna play those games.  Mind games.  Board games.  I'm like, come on fhqugads...
-				}
-				
+
 				//Frequency
-				long frequency;
+				long frequency = 0;
 				pTrack->get_SampleRate(&frequency);
 				if (frequency > 0)
-				{
 					params["frequency"] = Util::toString(frequency / 1000) + "kHz";
-				}
-				
+
 				//Year
-				long year;
+				long year = 0;
 				pTrack->get_Year(&year);
 				if (year > 0)
-				{
 					params["year"] = Util::toString(year);
-				}
-				
+
 				//Size
-				long size;
+				long size = 0;
 				pTrack->get_Size(&size);
 				if (size > 0)
-				{
 					params["size"] = Util::formatBytes(int64_t(size));
-				}
-				
+
 				pTrack->Release();
 				pTrack = nullptr;
 			}
-			
+
 			//Player status (stopped, playing, FF, rewind)
 			ITPlayerState pStatus;
 			iITunes->get_PlayerState(&pStatus);
 			if (pStatus == ITPlayerStateStopped)
-			{
 				params["state"] = "stopped";
-			}
 			else if (pStatus == ITPlayerStatePlaying)
-			{
 				params["state"] = "playing";
-			}
-			
+
 			//Player position (in seconds, you'll want to convert for your output)
 			iITunes->get_PlayerPosition(&elapsed);
 			if (elapsed > 0)
@@ -202,23 +188,23 @@ string Players::getItunesSpam(HWND playerWnd /*= NULL*/)
 				       inBack = string(numBack, '-');
 				params["bar"] = '[' + inFront + '|' + inBack + ']';
 			}
-			
+
 			//iTunes version
-			BSTR version;
+			BSTR version = nullptr;
 			iITunes->get_Version(&version);
-			if (version != NULL)
+			if (version)
 			{
-				::COLE2T iVersion(version);
-				params["version"] = Text::fromT(iVersion.m_szBuffer);
+				params["version"] = bstrToString(version);
+				SysFreeString(version);
 			}
-			
+
 			iITunes->Release();
 			iITunes = nullptr;
 		}
-		
+
 		//unload COM library -- this is also essential to prevent leaks and to keep it working the next time.
 		CoUninitialize();
-		
+
 		// If there is something in title, we have at least partly succeeded
 		if (!params["title"].empty())
 			return formatParams(Conf::ITUNES_FORMAT, params);
@@ -243,31 +229,31 @@ string Players::getMPCSpam()
 	{
 		CComPtr<IBindCtx> pBindCtx;
 		if (SUCCEEDED(CreateBindCtx(0, &pBindCtx)))
-			for (CComPtr<IMoniker> pMoniker; SUCCEEDED(pEM->Next(1, &pMoniker, NULL)); pMoniker = NULL)
+			for (CComPtr<IMoniker> pMoniker; SUCCEEDED(pEM->Next(1, &pMoniker, nullptr)); pMoniker = nullptr)
 			{
 				if (!pMoniker)
 					break;
-				LPOLESTR pDispName = NULL;
-				if (!SUCCEEDED(pMoniker->GetDisplayName(pBindCtx, NULL, &pDispName)))
+				LPOLESTR pDispName = nullptr;
+				if (FAILED(pMoniker->GetDisplayName(pBindCtx, NULL, &pDispName)))
 					continue;
-				wstring strw(pDispName);
-				CComPtr<IMalloc> pMalloc;
-				if (!SUCCEEDED(CoGetMalloc(1, &pMalloc)))
-					continue;
-				pMalloc->Free(pDispName);
-				// Prefix string literals with the L character to indicate a UNCODE string.
-				if (strw.find(L"(MPC)") == wstring::npos)
+				bool isMPC = wcsstr(pDispName, L"(MPC)") || wcsstr(pDispName, L"(MPC-HC)");
+				CoTaskMemFree(pDispName);
+				if (!isMPC)
 					continue;
 				CComPtr<IUnknown> pUnk;
-				if (!SUCCEEDED(pROT->GetObject(pMoniker, &pUnk)))
+				HRESULT hr = pROT->GetObject(pMoniker, &pUnk);
+				if (FAILED(hr))
 					continue;
 				pFG = pUnk;
-				if (!pFG)
-					continue;
-				success = true;
-				break;
+				// The QueryInterface call may fail if proppage.dll is not registered.
+				// This can be solved with "regsvr32 proppage.dll" (where the dll is found in Windows Kits)
+				if (pFG)
+				{
+					success = true;
+					break;
+				}
 			}
-			
+
 		if (success)
 		{
 			// file routine (contains size routine)
@@ -280,42 +266,37 @@ string Players::getMPCSpam()
 				{
 					if (CComQIPtr<IFileSourceFilter> pFSF = (CComQIPtr<IFileSourceFilter>) pBF)
 					{
-						LPOLESTR pFileName = NULL;
+						LPOLESTR pFileName = nullptr;
 						AM_MEDIA_TYPE mt;
 						if (SUCCEEDED(pFSF->GetCurFile(&pFileName, &mt)))
 						{
 							// second parameter is a AM_MEDIA_TYPE structure, which contains codec info
-							//                                      LPSTR thisIsBad = (LPSTR) pFileName;
-							char test[1000];
-							WideCharToMultiByte(CP_ACP, 0, pFileName, -1, test, 1000, NULL, NULL);
-							string filename(test);
-							params["filepath"] = filename;
-							params["filename"] = Util::getFileName(filename); //otherwise fully qualified
-							params["title"] = params["filename"].substr(0, params["filename"].size() - 4);
-							params["size"] = Util::formatBytes(File::getSize(filename));
+							string filepath = Text::wideToUtf8(pFileName);
+							string filename = Util::getFileName(filepath);
+							params["filepath"] = filepath;
+							params["filename"] = filename;
+							string title = filename; // TODO: add filenameToTitle function
+							size_t pos = title.rfind('.');
+							if (pos != string::npos && title.length() - pos < 6)
+								title.erase(pos);
+							params["title"] = title;
+							params["size"] = Util::formatBytes(File::getSize(filepath));
 
 							const auto* ss = SettingsManager::instance.getUiSettings();
 							if (ss->getBool(Conf::USE_MAGNETS_IN_PLAYERS_SPAM))
 							{
-								string magnet = getMagnetByPath(params["filepath"]);
-								if (magnet.length() > 0)
-									params["magnet"] = magnet;
-								else
-#if defined( SSA_DONT_SHOW_MAGNET_ON_NO_FILE_IN_SHARE )
-									params["magnet"] = "";
-#else
-									params["magnet"] = params["filename"];
-#endif
+								string magnet = getMagnetByPath(filepath);
+								params["magnet"] = magnet;
 							}
-							
+
 							CoTaskMemFree(pFileName);
 							// alternative to FreeMediaType(mt)
 							// provided by MSDN DirectX 9 help page for FreeMediaType
 							if (mt.cbFormat != 0)
 							{
-								CoTaskMemFree((PVOID)mt.pbFormat);
+								CoTaskMemFree(mt.pbFormat);
 								mt.cbFormat = 0;
-								mt.pbFormat = NULL;
+								mt.pbFormat = nullptr;
 							}
 							if (mt.pUnk)
 							{
@@ -328,7 +309,7 @@ string Players::getMPCSpam()
 					}
 				}
 			}
-			
+
 			// paused / stopped / running?
 			CComQIPtr<IMediaControl> pMC;
 			OAFilterState fs = 0;
@@ -350,7 +331,7 @@ string Players::getMPCSpam()
 						state = 0;
 				};
 			}
-			
+
 			// position routine
 			CComQIPtr<IMediaSeeking> pMS = (CComQIPtr<IMediaSeeking>) pFG;
 			REFERENCE_TIME pos = 0, dur = 0;
@@ -376,7 +357,7 @@ string Players::getMPCSpam()
 			*/
 		}
 	}
-	
+
 	if (success)
 		return formatParams(Conf::MPLAYERC_FORMAT, params);
 	return Util::emptyString;
@@ -390,221 +371,208 @@ string Players::getWMPSpam(HWND playerWnd /*= NULL*/, HWND g_mainWnd /*= NULL*/)
 	{
 		// Load COM
 		CoInitialize(NULL);
-		
+
 		// Pointers
 		CComPtr<IWMPPlayer>                 Player;
 		CComPtr<IAxWinHostWindow>           Host;
 		CComPtr<IObjectWithSite>            HostObj;
 		CComObject<WMPlayerRemoteApi>       *WMPlayerRemoteApiCtrl = nullptr;
-		
+
 		// Other
-		CAxWindow *DummyWnd = 0;
+		CAxWindow *DummyWnd = nullptr;
 		StringMap params;
-		
+
 		// Create hidden window to host the control (if there just was other way to do this... as CoCreateInstance has no access to the current running instance)
 		AtlAxWinInit();
 		DummyWnd = new CAxWindow();
 		DummyWnd->Create(g_mainWnd, NULL, NULL, WS_CHILD | WS_CAPTION | WS_MAXIMIZEBOX | WS_MINIMIZEBOX | WS_SIZEBOX | WS_SYSMENU);
 		HRESULT hresult = ::IsWindow(DummyWnd->m_hWnd) ? S_OK : E_FAIL;
-		
+
 		// Set WMPlayerRemoteApi
 		if (SUCCEEDED(hresult))
 		{
 			hresult = DummyWnd->QueryHost(IID_IObjectWithSite, (void **) & HostObj);
 			hresult = HostObj.p ? hresult : E_FAIL;
-			
+
 			if (SUCCEEDED(hresult))
 			{
 				hresult = CComObject<WMPlayerRemoteApi>::CreateInstance(&WMPlayerRemoteApiCtrl);
-				if (WMPlayerRemoteApiCtrl)
-				{
-					WMPlayerRemoteApiCtrl->AddRef();
-				}
-				else
-				{
+				if (!WMPlayerRemoteApiCtrl)
 					hresult = E_POINTER;
-				}
 			}
-			
 			if (SUCCEEDED(hresult))
-			{
 				hresult = HostObj->SetSite((IWMPRemoteMediaServices *)WMPlayerRemoteApiCtrl);
-			}
 		}
-		
+
 		if (SUCCEEDED(hresult))
 		{
 			hresult = DummyWnd->QueryHost(&Host);
 			hresult = Host.p ? hresult : E_FAIL;
 		}
-		
+
 		// Create WMP Control
 		if (SUCCEEDED(hresult))
 		{
 			hresult = Host->CreateControl(CComBSTR(L"{6BF52A52-394A-11d3-B153-00C04F79FAA6}"), DummyWnd->m_hWnd, 0);
 		}
-		
+
 		// Now we can finally start to interact with WMP, after we successfully get the "Player"
 		if (SUCCEEDED(hresult))
 		{
 			hresult = DummyWnd->QueryControl(&Player);
 			hresult = Player.p ? hresult : E_FAIL;
 		}
-		
+
 		// We've got this far now the grande finale, get the metadata :)
 		if (SUCCEEDED(hresult))
 		{
 			CComPtr<IWMPMedia>      Media;
 			CComPtr<IWMPControls>   Controls;
-			
-			if (SUCCEEDED(Player->get_currentMedia(&Media)) && Media.p != NULL)
+
+			if (SUCCEEDED(Player->get_currentMedia(&Media)) && Media.p)
 			{
 				Player->get_controls(&Controls);
-				
+
 				// Windows Media Player version
-				CComBSTR bstrWMPVer;
+				BSTR bstrWMPVer = nullptr;
 				Player->get_versionInfo(&bstrWMPVer);
-				if (bstrWMPVer.Length() != 0)
+				if (bstrWMPVer)
 				{
-					::COLE2T WMPVer(bstrWMPVer);
-					params["fullversion"] = Text::fromT(WMPVer.m_szBuffer);
-					params["version"] = params["fullversion"].substr(0, params["fullversion"].find('.'));
+					string version = bstrToString(bstrWMPVer);
+					params["fullversion"] = version;
+					auto pos = version.find('.');
+					if (pos != string::npos)
+						version.erase(pos);
+					params["version"] = version;
+					SysFreeString(bstrWMPVer);
 				}
-				
+
 				// Pre-formatted status message from Windows Media Player
-				CComBSTR bstrWMPStatus;
+				BSTR bstrWMPStatus = nullptr;
 				Player->get_status(&bstrWMPStatus);
-				if (bstrWMPStatus.Length() != 0)
+				if (bstrWMPStatus)
 				{
-					::COLE2T WMPStatus(bstrWMPStatus);
-					params["status"] = Text::fromT(WMPStatus.m_szBuffer);
+					params["status"] = bstrToString(bstrWMPStatus);
+					SysFreeString(bstrWMPStatus);
 				}
-				
+
 				// Name of the currently playing media
-				CComBSTR bstrMediaName;
+				BSTR bstrMediaName = nullptr;
 				Media->get_name(&bstrMediaName);
-				if (bstrMediaName.Length() != 0)
+				if (bstrMediaName)
 				{
-					::COLE2T MediaName(bstrMediaName);
-					params["title"] = Text::fromT(MediaName.m_szBuffer);
+					params["title"] = bstrToString(bstrMediaName);
+					SysFreeString(bstrMediaName);
 				}
-				
-				CComBSTR bstrMediaURL;
+
+				BSTR bstrMediaURL = nullptr;
 				Media->get_sourceURL(&bstrMediaURL);
-				if (bstrMediaURL.Length() != 0)
+				if (bstrMediaURL)
 				{
-					::COLE2T MediaURL(bstrMediaURL);
-					params["filepath"] = Text::fromT(MediaURL.m_szBuffer);
+					params["filepath"] = bstrToString(bstrMediaURL);
+					SysFreeString(bstrMediaURL);
 				}
 
 				const auto* ss = SettingsManager::instance.getUiSettings();
 				if (ss->getBool(Conf::USE_MAGNETS_IN_PLAYERS_SPAM))
 				{
 					string magnet = getMagnetByPath(params["filepath"]);
-					if (magnet.length() > 0)
-						params["magnet"] = magnet;
-					else
-#if defined( SSA_DONT_SHOW_MAGNET_ON_NO_FILE_IN_SHARE )
-						params["magnet"] = "";
-#else
-						params["magnet"] = Util::getFileName(params["filepath"]);
-#endif
+					params["magnet"] = magnet;
 				}
-				
-				
+
 				// How much the user has already played
 				// I know this is later duplicated with get_currentPosition() for percent and bar, but for some reason it's overall faster this way
-				CComBSTR bstrMediaPosition;
+				BSTR bstrMediaPosition = nullptr;
 				Controls->get_currentPositionString(&bstrMediaPosition);
-				if (bstrMediaPosition.Length() != 0)
+				if (bstrMediaPosition)
 				{
-					::COLE2T MediaPosition(bstrMediaPosition);
-					params["elapsed"] = Text::fromT(MediaPosition.m_szBuffer);
+					params["elapsed"] = bstrToString(bstrMediaPosition);
+					SysFreeString(bstrMediaPosition);
 				}
-				
+
 				// Full duratiuon of the media
 				// I know this is later duplicated with get_duration() for percent and bar, but for some reason it's overall faster this way
-				CComBSTR bstrMediaDuration;
+				BSTR bstrMediaDuration = nullptr;
 				Media->get_durationString(&bstrMediaDuration);
-				if (bstrMediaDuration.Length() != 0)
+				if (bstrMediaDuration)
 				{
-					::COLE2T MediaDuration(bstrMediaDuration);
-					params["length"] = Text::fromT(MediaDuration.m_szBuffer);
+					params["length"] = bstrToString(bstrMediaDuration);
+					SysFreeString(bstrMediaDuration);
 				}
-				
+
 				// Name of the artist (use Author as secondary choice)
-				CComBSTR bstrArtistName;
+				BSTR bstrArtistName = nullptr;
 				Media->getItemInfo(CComBSTR(_T("WM/AlbumArtist")), &bstrArtistName);
-				if (bstrArtistName.Length() != 0)
+				if (bstrArtistName)
 				{
-					::COLE2T ArtistName(bstrArtistName);
-					params["artist"] = Text::fromT(ArtistName.m_szBuffer);
+					params["artist"] = bstrToString(bstrArtistName);
+					SysFreeString(bstrArtistName);
 				}
 				else
 				{
 					Media->getItemInfo(CComBSTR(_T("Author")), &bstrArtistName);
-					if (bstrArtistName.Length() != 0)
+					if (bstrArtistName)
 					{
-						::COLE2T ArtistName(bstrArtistName);
-						params["artist"] = Text::fromT(ArtistName.m_szBuffer);
+						params["artist"] = bstrToString(bstrArtistName);
+						SysFreeString(bstrArtistName);
 					}
 				}
-				
+
 				// Name of the album
-				CComBSTR bstrAlbumTitle;
+				BSTR bstrAlbumTitle = nullptr;
 				Media->getItemInfo(CComBSTR(_T("WM/AlbumTitle")), &bstrAlbumTitle);
-				if (bstrAlbumTitle.Length() != 0)
+				if (bstrAlbumTitle)
 				{
-					::COLE2T AlbumName(bstrAlbumTitle);
-					params["album"] = Text::fromT(AlbumName.m_szBuffer);
+					params["album"] = bstrToString(bstrAlbumTitle);
+					SysFreeString(bstrAlbumTitle);
 				}
-				
+
 				// Genre of the media
-				CComBSTR bstrMediaGen;
+				BSTR bstrMediaGen = nullptr;
 				Media->getItemInfo(CComBSTR(_T("WM/Genre")), &bstrMediaGen);
-				if (bstrMediaGen.Length() != 0)
+				if (bstrMediaGen)
 				{
-					::COLE2T MediaGen(bstrMediaGen);
-					params["genre"] = Text::fromT(MediaGen.m_szBuffer);
+					params["genre"] = bstrToString(bstrMediaGen);
+					SysFreeString(bstrMediaGen);
 				}
-				
+
 				// Year of publiciation
-				CComBSTR bstrMediaYear;
+				BSTR bstrMediaYear = nullptr;
 				Media->getItemInfo(CComBSTR(_T("WM/Year")), &bstrMediaYear);
-				if (bstrMediaYear.Length() != 0)
+				if (bstrMediaYear)
 				{
-					::COLE2T MediaYear(bstrMediaYear);
-					params["year"] = Text::fromT(MediaYear.m_szBuffer);
+					params["year"] = bstrToString(bstrMediaYear);
+					SysFreeString(bstrMediaYear);
 				}
 				else
 				{
 					Media->getItemInfo(CComBSTR(_T("ReleaseDateYear")), &bstrMediaYear);
-					if (bstrMediaYear.Length() != 0)
+					if (bstrMediaYear)
 					{
-						::COLE2T MediaYear(bstrMediaYear);
-						params["year"] = Text::fromT(MediaYear.m_szBuffer);
+						params["year"] = bstrToString(bstrMediaYear);
+						SysFreeString(bstrMediaYear);
 					}
 				}
-				
+
 				// Bitrate, displayed as Windows Media Player displays it
-				CComBSTR bstrMediaBitrate;
+				BSTR bstrMediaBitrate = nullptr;
 				Media->getItemInfo(CComBSTR(_T("Bitrate")), &bstrMediaBitrate);
-				if (bstrMediaBitrate.Length() != 0)
+				if (bstrMediaBitrate)
 				{
-					::COLE2T MediaBitrate(bstrMediaBitrate);
-					double BitrateAsKbps = (Util::toDouble(Text::fromT(MediaBitrate.m_szBuffer)) / 1000);
+					double BitrateAsKbps = Util::toDouble(bstrToString(bstrMediaBitrate)) / 1000;
 					params["bitrate"] = Util::toString(int(BitrateAsKbps)) + "kbps";
+					SysFreeString(bstrMediaBitrate);
 				}
-				
+
 				// Size of the file
-				CComBSTR bstrMediaSize;
+				BSTR bstrMediaSize = nullptr;
 				Media->getItemInfo(CComBSTR(_T("Size")), &bstrMediaSize);
-				if (bstrMediaSize.Length() != 0)
+				if (bstrMediaSize)
 				{
-					::COLE2T MediaSize(bstrMediaSize);
-					params["size"] = Util::formatBytes(Util::toInt64(MediaSize.m_szBuffer));
+					params["size"] = Util::formatBytes(Util::toInt64(bstrMediaSize));
+					SysFreeString(bstrMediaSize);
 				}
-				
+
 				// Users rating for this media
 				CComBSTR bstrUserRating;
 				Media->getItemInfo(CComBSTR(_T("UserRating")), &bstrUserRating);
@@ -639,7 +607,7 @@ string Players::getWMPSpam(HWND playerWnd /*= NULL*/, HWND g_mainWnd /*= NULL*/)
 						params["rating"] = Util::emptyString;
 					}
 				}
-				
+
 				// Bar & percent
 				double elapsed = 0;
 				double length = 0;
@@ -671,7 +639,7 @@ string Players::getWMPSpam(HWND playerWnd /*= NULL*/, HWND g_mainWnd /*= NULL*/)
 				}
 			}
 		}
-		
+
 		// Release WMPlayerRemoteApi, if it's there
 		if (WMPlayerRemoteApiCtrl)
 		{
@@ -682,7 +650,7 @@ string Players::getWMPSpam(HWND playerWnd /*= NULL*/, HWND g_mainWnd /*= NULL*/)
 		DummyWnd->DestroyWindow();
 		delete DummyWnd;
 		CoUninitialize();
-		
+
 		// If there is something in title, we have at least partly succeeded
 		if (!params["title"].empty())
 			return formatParams(Conf::WMP_FORMAT, params);
@@ -707,10 +675,10 @@ string Players::getWinampSpam(HWND playerWnd, int playerType)
 			majorVersion = waVersion >> 16;
 			//  majorVersion = (DWORD)(HIBYTE(LOWORD(waVersion)));
 			minorVersion = (DWORD)(LOBYTE(LOWORD(waVersion)));
-			
+
 			//wchar_buf_length = SendMessage(playerWnd, WM_QCD_GETGENRE, wchar_buf, MAX_PATH);
 			//params["genre"] =
-			
+
 			version = Util::toString(majorVersion) + "." + Util::toString(minorVersion);
 			if (majorVersion > 4)
 				version += "." + buildVersion;
@@ -767,22 +735,16 @@ string Players::getWinampSpam(HWND playerWnd, int playerType)
 			LPCVOID lpFileTitle = (LPCVOID)SendMessage(playerWnd, WM_USER, idx, IPC_GETPLAYLISTTITLE);
 			if (lpFileTitle)
 				ReadProcessMemory(hWinamp, lpFileTitle, realtitle, MAX_PATH, &title_len);
-				
+
 			CloseHandle(hWinamp);
 
 			params["title"]  = Text::acpToUtf8(realtitle);
 			if (ss->getBool(Conf::USE_MAGNETS_IN_PLAYERS_SPAM))
 			{
-				params["filepath"]  = Text::acpToUtf8(name);
-				const string magnet = getMagnetByPath(params["filepath"]);
-				if (magnet.length() > 0)
-					params["magnet"] = magnet;
-				else
-#if defined( SSA_DONT_SHOW_MAGNET_ON_NO_FILE_IN_SHARE )
-					params["magnet"] = "";
-#else
-					params["magnet"] = Util::getFileName(params["filepath"]);
-#endif
+				string filepath = Text::acpToUtf8(name);
+				params["filepath"] = filepath;
+				const string magnet = getMagnetByPath(filepath);
+				params["magnet"] = magnet;
 			}
 		}
 #else
@@ -872,12 +834,8 @@ string Players::getWinampSpam(HWND playerWnd, int playerType)
 	return Util::emptyString;
 }
 
-string Players::getJASpam()
+string Players::getJASpam(JAControl* jaControl)
 {
-	MainFrame* mFrame = MainFrame::getMainFrame();
-	if (!mFrame)
-		return Util::emptyString;
-	JAControl* jaControl = mFrame->getJAControl();
 	if (!jaControl || !jaControl->isJARunning())
 		return Util::emptyString;
 	StringMap params;
@@ -891,11 +849,11 @@ string Players::getJASpam()
 		params["state"] = "playing";
 	else if (jaControl->isJAStopped())
 		params["state"] = "stopped";
-		
+
 	params["elapsed"] = Text::acpToUtf8(jaControl->getJACurrTimeString());
 	int intPercent  = jaControl->getJATrackProgress() * 100;
 	params["percent"] = Util::toString(intPercent) + '%';
-	
+
 	int numFront = min(max(intPercent / 10, 0), 10),
 	    numBack = min(max(10 - 1 - numFront, 0), 10);
 	string inFront = string(numFront, '-'),
@@ -908,14 +866,7 @@ string Players::getJASpam()
 	if (ss->getBool(Conf::USE_MAGNETS_IN_PLAYERS_SPAM))
 	{
 		string magnet = getMagnetByPath(params["filepath"]);
-		if (magnet.length() > 0)
-			params["magnet"] = magnet;
-		else
-#if defined( SSA_DONT_SHOW_MAGNET_ON_NO_FILE_IN_SHARE )
-			params["magnet"] = "";
-#else
-			params["magnet"] = Util::getFileName(params["filepath"]);
-#endif
+		params["magnet"] = magnet;
 	}
 	return formatParams(Conf::JETAUDIO_FORMAT, params);
 }

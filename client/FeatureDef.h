@@ -49,8 +49,6 @@
 
 // [+] SSA - новый алгоритм поиска имени файла и title для WinAmp
 #define SSA_NEW_WINAMP_PROC_FOR_TITLE_AND_FILENAME
-// [+] SSA - отображать пусто в magnet, если не найден файл в шаре
-// #define SSA_DONT_SHOW_MAGNET_ON_NO_FILE_IN_SHARE
 #define SSA_IPGRANT_FEATURE // [+] SSA additional slots for special IP's
 // TODO
 //#define SSA_SHELL_INTEGRATION
