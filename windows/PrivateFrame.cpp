@@ -279,16 +279,14 @@ LRESULT PrivateFrame::onLButton(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM lParam,
 	{
 		POINT pt = { GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
 		tstring x;
-		
+
 		int i = ctrlClient.CharFromPos(pt);
 		int line = ctrlClient.LineFromChar(i);
-		int c = LOWORD(i) - ctrlClient.LineIndex(line);
+		int c = i - ctrlClient.LineIndex(line);
 		int len = ctrlClient.LineLength(i) + 1;
 		if (len < 3)
-		{
 			return 0;
-		}
-		
+
 		x.resize(len);
 		ctrlClient.GetLine(line, &x[0], len);
 		
@@ -1044,19 +1042,19 @@ LRESULT PrivateFrame::onContextMenu(UINT /*uMsg*/, WPARAM wParam, LPARAM lParam,
 		//  POINT ptCl = pt;
 		ctrlClient.ScreenToClient(&pt);
 		ctrlClient.onRButtonDown(pt);
-		
+
 		//  ctrlClient.OnRButtonDown(p, replyTo);
 		const int i = ctrlClient.CharFromPos(pt);
 		const int line = ctrlClient.LineFromChar(i);
-		const int c = LOWORD(i) - ctrlClient.LineIndex(line);
+		const int c = i - ctrlClient.LineIndex(line);
 		const int len = ctrlClient.LineLength(i) + 1;
 		if (len < 2)
 			return 0;
-			
+
 		tstring x;
 		x.resize(len);
 		ctrlClient.GetLine(line, &x[0], len);
-		
+
 		string::size_type start = x.find_last_of(_T(" <\t\r\n"), c);
 		if (start == string::npos)
 		{

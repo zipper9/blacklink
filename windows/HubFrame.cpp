@@ -1528,12 +1528,10 @@ LRESULT HubFrame::onLButton(UINT /*uMsg*/, WPARAM wParam, LPARAM lParam, BOOL& b
 		
 		int i = ctrlClient.CharFromPos(pt);
 		int line = ctrlClient.LineFromChar(i);
-		int c = LOWORD(i) - ctrlClient.LineIndex(line);
+		int c = i - ctrlClient.LineIndex(line);
 		int len = ctrlClient.LineLength(i) + 1;
 		if (len < 3)
-		{
 			return 0;
-		}
 		
 		x.resize(len);
 		ctrlClient.GetLine(line, &x[0], len);
