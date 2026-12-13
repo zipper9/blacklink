@@ -87,33 +87,36 @@ ClientBasePtr ClientManager::getClient(const string& hubURL)
 	string formattedUrl = Util::formatDchubUrl(url);
 	ClientBasePtr cb;
 	if (protocol == Util::HUB_PROTOCOL_ADC)
-	{
 		cb = AdcHub::create(formattedUrl, url.host, port, false);
-	}
 	else if (protocol == Util::HUB_PROTOCOL_ADCS)
-	{
 		cb = AdcHub::create(formattedUrl, url.host, port, true);
-	}
 	else if (protocol == Util::HUB_PROTOCOL_NMDCS)
-	{
 		cb = NmdcHub::create(formattedUrl, url.host, port, true);
-	}
 	else
-	{
 		cb = NmdcHub::create(formattedUrl, url.host, port, false);
-	}
 
 	Client* c = static_cast<Client*>(cb.get());
 	if (c->getType() == Client::TYPE_NMDC)
 	{
-		auto ss = SettingsManager::instance.getCoreSettings();
-		ss->lockRead();
-		bool detectEncoding = ss->getBool(Conf::NMDC_ENCODING_FROM_DOMAIN);
-		ss->unlockRead();
+		int defEncoding = c->getEncoding();
+		if (defEncoding == Text::CHARSET_SYSTEM_DEFAULT)
+			defEncoding = Text::getDefaultCharset();
+		const bool invalidEncoding = defEncoding == Text::CHARSET_UTF8 || defEncoding == 65001;
+		bool detectEncoding = invalidEncoding;
+		if (!detectEncoding)
+		{
+			auto ss = SettingsManager::instance.getCoreSettings();
+			ss->lockRead();
+			detectEncoding = ss->getBool(Conf::NMDC_ENCODING_FROM_DOMAIN);
+			ss->unlockRead();
+		}
 		if (detectEncoding)
 		{
 			int encoding = NmdcHub::getEncodingFromDomain(url.host);
-			if (encoding) c->setEncoding(encoding);
+			if (!encoding && invalidEncoding)
+				encoding = 1252; // fallback
+			if (encoding)
+				c->setEncoding(encoding);
 		}
 	}
 	if (!query.empty())
