@@ -16,8 +16,8 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 
-#ifndef DCPLUSPLUS_DCPP_ONLINEUSER_H_
-#define DCPLUSPLUS_DCPP_ONLINEUSER_H_
+#ifndef ONLINE_USER_H_
+#define ONLINE_USER_H_
 
 #include <boost/unordered/unordered_map.hpp>
 #include "User.h"
@@ -31,7 +31,7 @@
 
 class ClientBase;
 
-/** One of possibly many identities of a user, mainly for UI purposes */
+// One of possibly many identities of a user, mainly for UI purposes
 class Identity
 {
 	public:
@@ -66,7 +66,7 @@ class Identity
 			ip4 = 0;
 			memset(&ip6, 0, sizeof(ip6));
 		}
-		
+
 		Identity(const UserPtr& ptr, uint32_t aSID) : user(ptr)
 		{
 			memset(&values, 0, sizeof(values));
@@ -85,10 +85,10 @@ class Identity
 			EM = 0x01,
 			DE = 0x02
 		};
-		
+
 		Identity(const Identity&) = delete;
 		Identity& operator= (const Identity&) = delete;
-		
+
 #define GSMC(n, x, c)\
 		string get##n() const { return getStringParam(x); }\
 		void set##n(const string& v) { setStringParam(x, v); change(c); }
@@ -173,15 +173,6 @@ class Identity
 	public:
 		bool p2pGuardInfoKnown;
 		void loadP2PGuard();
-		
-// Нужна ли тут блокировка?
-// L: с одной стороны надо блокировать такие операции,
-// а с другой эти данные всегда изменяются в одном потоке,
-// в потоке хаба, т.е. в потоке сокета.
-// А вот читать их могут одновременно многие,
-// однако, поскольку, чтение происходит побитно,
-// то можно считать данную операцию атомарной, и не блокировать,
-// но при этом куски, которые больше чем int для платформы надо блокировать обязательно.
 
 #define GSUINTC(bits, x, c)\
 	uint##bits##_t get##x() const  { return get_uint##bits(e_##x); }\
@@ -243,16 +234,17 @@ class Identity
 		values.info_int##bits[index] = value;\
 	}
 
+	// 1 byte
 	private:
 		enum eTypeUint8Attr
 		{
-			e_ClientType, // 7 бит
+			e_ClientType,
 			e_Status,
 			e_ConnectionTimeouts,
 			e_FileListDisconnects,
-			e_KnownSupports, // 1 бит для ADC, 0 для NMDC
-			e_KnownUcSupports, // 7 бит вперемешку.
-			e_NotEmptyString, // 2 бита
+			e_KnownSupports,
+			e_KnownUcSupports,
+			e_NotEmptyString,
 			e_TypeUInt8AttrLast
 		};
 		GSUINTBITS(8);
@@ -311,8 +303,8 @@ class Identity
 		{
 			return getClientTypeBit(CT_HIDDEN);
 		}
-		
-//////////////////// uint16 ///////////////////
+
+	// 2 bytes
 	private:
 		enum eTypeUint16Attr
 		{
@@ -327,8 +319,8 @@ class Identity
 		GSUINT(16, Udp4Port); // "U4"
 		GSUINT(16, Udp6Port); // "U6"
 		GSUINT(16, FreeSlots); // "FS"
-		
-//////////////////// uint32 ///////////////////
+
+	// 4 bytes
 	private:
 		enum eTypeUint32Attr
 		{
@@ -365,7 +357,7 @@ class Identity
 		{
 			return changes.exchange(0);
 		}
-		
+
 	public:
 		GSUINT(32, SID); // "SI"
 		static string getSIDString(uint32_t sid);
@@ -420,26 +412,21 @@ class Identity
 			res = (res & ~MAX_HUBS) | val;
 			change(1<<COLUMN_HUBS);
 		}
-		
-//////////////////// int64 ///////////////////
+
+	// 8 bytes
 	private:
 		static const unsigned MAX_HUBS = 0x3FF;
-	
+
 		enum eTypeInt64Attr
 		{
 			e_ExtJSONLastSharedDate = 0,
-#ifdef FLYLINKDC_USE_REALSHARED_IDENTITY
-			e_RealBytesShared = 1,
-#endif
 			e_TypeInt64AttrLast
 		};
 		GSINTBITS(64);
+
 	public:
-#ifdef FLYLINKDC_USE_REALSHARED_IDENTITY
-		GSINT(64, RealBytesShared) // "RS"
-#endif
 		GSINT(64, ExtJSONLastSharedDate)
-//////////////////////////////////
+
 	public:
 		string getCID() const
 		{
@@ -447,7 +434,7 @@ class Identity
 		}
 		string getTag() const;
 		string getApplication() const;
-		
+
 #ifdef BL_FEATURE_NMDC_EXT_JSON
 	private:
 		bool hasExtJson;
@@ -476,18 +463,15 @@ class Identity
 		string getExtJSONSQLiteDBSizeAsText() const;
 		string getExtJSONQueueFilesText() const;
 		string getExtJSONTimesStartCoreText() const;
+#endif // BL_FEATURE_NMDC_EXT_JSON
 
-#endif // EXT_JSON
-		
 		static string formatShareBytes(uint64_t bytes);
 		static string formatIpString(const IpAddress& ip);
 		static string formatSpeedLimit(const uint32_t limit);
-		
-		//bool isTcpActive(const Client* client) const;
+
 		bool isTcpActive() const;
-		//bool isUdpActive(const Client* client) const;
 		bool isUdpActive() const;
-		
+
 		string getStringParam(const char* name) const;
 		string getStringParamExtJSON(const char* name) const
 		{
@@ -497,13 +481,13 @@ class Identity
 				return Util::emptyString;
 		}
 		void setStringParam(const char* name, const string& val);
-		
+
 		void getReport(string& report);
 		void updateClientType(const OnlineUser& ou)
 		{
 			setStringParam("CS", Util::emptyString);
 		}
-		
+
 		void getParams(StringMap& map, const string& prefix, bool compatibility, bool dht = false) const;
 		UserPtr& getUser()
 		{
@@ -515,11 +499,11 @@ class Identity
 			return hasExtJson;
 		}
 		void setExtJSON();
-		
+
 	private:
 		mutable FastCriticalSection cs;
 		boost::unordered_map<uint16_t, string> stringInfo;
-	
+
 #pragma pack(push,1)
 		struct
 		{
@@ -546,7 +530,7 @@ class OnlineUser :  public UserInfoBase
 				return cidHash;
 			}
 		};
-		
+
 		OnlineUser(const UserPtr& user, const ClientBasePtr& cb, uint32_t sid)
 			: identity(user, sid), cb(cb)
 		{
@@ -554,7 +538,7 @@ class OnlineUser :  public UserInfoBase
 			++onlineUserCount;
 #endif
 		}
-		
+
 		virtual ~OnlineUser() noexcept
 		{
 #ifdef _DEBUG
@@ -579,4 +563,4 @@ class OnlineUser :  public UserInfoBase
 		ClientBasePtr cb;
 };
 
-#endif /* ONLINEUSER_H_ */
+#endif // ONLINE_USER_H_

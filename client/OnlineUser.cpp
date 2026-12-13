@@ -289,41 +289,27 @@ string Identity::getApplication() const
 #define ENABLE_CHECK_GET_SET_IN_IDENTITY
 #ifdef ENABLE_CHECK_GET_SET_IN_IDENTITY
 # define CHECK_GET_SET_COMMAND()\
-	DISALLOW('T','A');\
-	DISALLOW('C','L');\
 	DISALLOW('N','I');\
 	DISALLOW('A','W');\
+	DISALLOW('O','P');\
 	DISALLOW('B','O');\
 	DISALLOW('S','U');\
 	DISALLOW('U','4');\
 	DISALLOW('U','6');\
 	DISALLOW('I','4');\
+	DISALLOW('I','6');\
 	DISALLOW('S','S');\
 	DISALLOW('C','T');\
-	DISALLOW('S','I');\
 	DISALLOW('U','S');\
 	DISALLOW('S','L');\
 	DISALLOW('H','N');\
 	DISALLOW('H','R');\
 	DISALLOW('H','O');\
-	DISALLOW('F','C');\
-	DISALLOW('S','T');\
-	DISALLOW('R','S');\
-	DISALLOW('S','S');\
-	DISALLOW('F','D');\
 	DISALLOW('F','S');\
 	DISALLOW('S','F');\
-	DISALLOW('R','S');\
-	DISALLOW('C','M');\
 	DISALLOW('D','S');\
 	DISALLOW('I','D');\
-	DISALLOW('L','O');\
-	DISALLOW('P','K');\
-	DISALLOW('O','P');\
-	DISALLOW('U','4');\
-	DISALLOW('U','6');\
-	DISALLOW('C','O');\
-	DISALLOW('W','O');
+	DISALLOW('C','O');
 
 #else
 # define CHECK_GET_SET_COMMAND()
