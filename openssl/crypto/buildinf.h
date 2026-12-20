@@ -10,31 +10,9 @@
  * https://www.openssl.org/source/license.html
  */
 
-#define PLATFORM "platform: VC-WIN64A"
-#define DATE "built on: Sun Feb 16 15:48:59 2025 UTC"
+#define PLATFORM "undefined"
+#define DATE "built on: Sun Dec 20 09:36:45 2026 UTC"
 
-/*
- * Generate compiler_flags as an array of individual characters. This is a
- * workaround for the situation where CFLAGS gets too long for a C90 string
- * literal
- */
 static const char compiler_flags[] = {
-    'c','o','m','p','i','l','e','r',':',' ','c','l',' ',' ','/','Z',
-    'i',' ','/','F','d','o','s','s','l','_','s','t','a','t','i','c',
-    '.','p','d','b',' ','/','M','T',' ','/','Z','l',' ','/','G','s',
-    '0',' ','/','G','F',' ','/','G','y',' ','/','W','3',' ','/','w',
-    'd','4','0','9','0',' ','/','n','o','l','o','g','o',' ','/','O',
-    '2',' ','-','D','L','_','E','N','D','I','A','N',' ','-','D','O',
-    'P','E','N','S','S','L','_','P','I','C',' ','-','D','"','O','P',
-    'E','N','S','S','L','_','B','U','I','L','D','I','N','G','_','O',
-    'P','E','N','S','S','L','"',' ','-','D','"','O','P','E','N','S',
-    'S','L','_','S','Y','S','_','W','I','N','3','2','"',' ','-','D',
-    '"','W','I','N','3','2','_','L','E','A','N','_','A','N','D','_',
-    'M','E','A','N','"',' ','-','D','"','U','N','I','C','O','D','E',
-    '"',' ','-','D','"','_','U','N','I','C','O','D','E','"',' ','-',
-    'D','"','_','C','R','T','_','S','E','C','U','R','E','_','N','O',
-    '_','D','E','P','R','E','C','A','T','E','"',' ','-','D','"','_',
-    'W','I','N','S','O','C','K','_','D','E','P','R','E','C','A','T',
-    'E','D','_','N','O','_','W','A','R','N','I','N','G','S','"',' ',
-    '-','D','"','N','D','E','B','U','G','"','\0'
+    'u','n','d','e','f','i','n','e','d','\0'
 };
