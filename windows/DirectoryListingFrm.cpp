@@ -50,6 +50,7 @@ static const size_t MAX_TYPED_HISTORY = 64;
 static const char* THREAD_NAME = "DirectoryListingLoader";
 
 DirectoryListingFrame::FrameMap DirectoryListingFrame::activeFrames;
+DirectoryListingFrame* DirectoryListingFrame::headerChangedFrame;
 
 uint64_t DirectoryListingFrame::timeSetWindowTitle = 0;
 
@@ -122,6 +123,11 @@ static FindDuplicatesDlg::Options findDupsOptions;
 
 void DirectoryListingFrame::openWindow(const tstring& file, const tstring& dir, const HintedUser& user, int64_t speed, bool isDcLst /*= false*/)
 {
+	if (headerChangedFrame)
+	{
+		headerChangedFrame->saveHeaderLayout();
+		headerChangedFrame = nullptr;
+	}
 	HWND hwnd;
 	DirectoryListingFrame* frame = new DirectoryListingFrame(user, nullptr, false);
 	frame->setSpeed(speed);
@@ -143,6 +149,11 @@ void DirectoryListingFrame::openWindow(const tstring& file, const tstring& dir, 
 
 void DirectoryListingFrame::openWindow(const HintedUser& user, const string& txt, int64_t speed)
 {
+	if (headerChangedFrame)
+	{
+		headerChangedFrame->saveHeaderLayout();
+		headerChangedFrame = nullptr;
+	}
 	DirectoryListingFrame* frame = findFrame(user, true);
 	if (frame)
 	{
@@ -163,6 +174,11 @@ void DirectoryListingFrame::openWindow(const HintedUser& user, const string& txt
 
 DirectoryListingFrame* DirectoryListingFrame::openWindow(DirectoryListing* dl, const HintedUser& user, int64_t speed, bool searchResults)
 {
+	if (headerChangedFrame)
+	{
+		headerChangedFrame->saveHeaderLayout();
+		headerChangedFrame = nullptr;
+	}
 	DirectoryListingFrame* frame = new DirectoryListingFrame(user, dl, false);
 	frame->searchResultsFlag = searchResults;
 	frame->setSpeed(speed);
@@ -202,7 +218,7 @@ DirectoryListingFrame::DirectoryListingFrame(const HintedUser &user, DirectoryLi
 	ownList(user.user->isMe()),
 	treeRoot(nullptr), selectedDir(nullptr), treeViewFocused(false), hTheme(nullptr),
 	dclstFlag(false), searchResultsFlag(false), filteredListFlag(false),
-	updating(false), loading(true), refreshing(false), listItemChanged(false), offline(false), showingDupFiles(false),
+	updating(false), loading(true), refreshing(false), listItemChanged(false), enableHeaderNotif(false), offline(false), showingDupFiles(false),
 	abortFlag(false),
 	id(WinUtil::getNewFrameID(WinUtil::FRAME_TYPE_DIRECTORY_LISTING)),
 	originalId(0),
@@ -241,6 +257,7 @@ DirectoryListingFrame::DirectoryListingFrame(const HintedUser &user, DirectoryLi
 	ctrlList.setColumnFormat(COLUMN_EXACT_SIZE, LVCFMT_RIGHT);
 	ctrlList.setColumnFormat(COLUMN_TYPE, LVCFMT_RIGHT);
 	ctrlList.setColumnFormat(COLUMN_UPLOAD_COUNT, LVCFMT_RIGHT);
+	ctrlList.setNotif(this);
 
 	StatusBarCtrl::PaneInfo statusPane;
 	statusPane.minWidth = 0;
@@ -311,6 +328,11 @@ void DirectoryListingFrame::updateWindowTitle()
 		offline = userOffline;
 		setDisconnected(offline);
 	}
+}
+
+void DirectoryListingFrame::saveHeaderLayout()
+{
+	ctrlList.saveHeaderOrder(Conf::DIRLIST_FRAME_ORDER, Conf::DIRLIST_FRAME_WIDTHS, Conf::DIRLIST_FRAME_VISIBLE);
 }
 
 StringMap DirectoryListingFrame::getFrameLogParams() const
@@ -439,6 +461,7 @@ LRESULT DirectoryListingFrame::onCreate(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM
 
 	SettingsManager::instance.addListener(this);
 	closed = false;
+	enableHeaderNotif = true;
 	bHandled = FALSE;
 
 	return 1;
@@ -510,6 +533,8 @@ LRESULT DirectoryListingFrame::onDestroy(UINT /*uMsg*/, WPARAM /*wParam*/, LPARA
 		hTheme = nullptr;
 	}
 	destroyMenus();
+	if (headerChangedFrame == this)
+		headerChangedFrame = nullptr;
 	bHandled = FALSE;
 	return 0;
 }
@@ -2110,6 +2135,11 @@ void DirectoryListingFrame::closeAllOffline()
 
 void DirectoryListingFrame::handleTimer(uint64_t tick)
 {
+	if (headerChangedFrame)
+	{
+		headerChangedFrame->saveHeaderLayout();
+		headerChangedFrame = nullptr;
+	}
 	bool updateTitle = false;
 	if (tick >= timeSetWindowTitle)
 	{
@@ -2294,7 +2324,11 @@ LRESULT DirectoryListingFrame::onClose(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM 
 		SettingsManager::instance.removeListener(this);
 		activeFrames.erase(m_hWnd);
 		ctrlList.deleteAll();
-		ctrlList.saveHeaderOrder(Conf::DIRLIST_FRAME_ORDER, Conf::DIRLIST_FRAME_WIDTHS, Conf::DIRLIST_FRAME_VISIBLE);
+		if (headerChangedFrame == this)
+		{
+			saveHeaderLayout();
+			headerChangedFrame = nullptr;
+		}
 		auto ss = SettingsManager::instance.getUiSettings();
 		ss->setInt(Conf::DIRLIST_FRAME_SORT, ctrlList.getSortForSettings());
 		ss->setInt(Conf::DIRLIST_FRAME_SPLIT, getSplitterPos(0, true));
@@ -2633,6 +2667,18 @@ LRESULT DirectoryListingFrame::onCustomDrawTree(int /*idCtrl*/, LPNMHDR pnmh, BO
 		}
 	}
 	return CDRF_DODEFAULT;
+}
+
+LRESULT DirectoryListingFrame::onHeaderItemChanged(int /*idCtrl*/, LPNMHDR pnmh, BOOL& /*bHandled*/)
+{
+	if (enableHeaderNotif)
+		headerChangedFrame = this;
+	return 0;
+}
+
+void DirectoryListingFrame::columnToggled()
+{
+	headerChangedFrame = this;
 }
 
 static void parseDuration(const string& src, unsigned& msec, tstring& columnAudio, tstring& columnDuration)

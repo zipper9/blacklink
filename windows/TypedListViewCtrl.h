@@ -66,12 +66,18 @@ class TypedListViewColumns
 		int findColumnById(int id) const;
 };
 
+class TypedListViewNotif
+{
+	public:
+		virtual void columnToggled() = 0;
+};
+
 template<class T>
 class TypedListViewCtrl : public CWindowImpl<TypedListViewCtrl<T>, CListViewCtrl, CControlWinTraits>,
 	public ListViewArrows<TypedListViewCtrl<T> >
 {
 	public:
-		TypedListViewCtrl() : sortColumn(-1), sortAscending(true), compareFlags(0), leftMargin(0)
+		TypedListViewCtrl() : sortColumn(-1), sortAscending(true), compareFlags(0), leftMargin(0), notif(nullptr)
 		{
 		}
 
@@ -553,6 +559,7 @@ class TypedListViewCtrl : public CWindowImpl<TypedListViewCtrl<T>, CListViewCtrl
 					resort();
 				}
 			}
+			if (notif) notif->columnToggled();
 			//updateAllImages(true);
 			this->UpdateWindow();
 			return 0;
@@ -585,6 +592,11 @@ class TypedListViewCtrl : public CWindowImpl<TypedListViewCtrl<T>, CListViewCtrl
 				nullptr;
 		}
 
+		void setNotif(TypedListViewNotif* notif)
+		{
+			this->notif = notif;
+		}
+
 		bool enableHeaderMenu = true;
 		bool ownsItemData = true;
 
@@ -603,6 +615,7 @@ class TypedListViewCtrl : public CWindowImpl<TypedListViewCtrl<T>, CListViewCtrl
 		bool sortAscending;
 		int leftMargin;
 		TypedListViewColumns columns;
+		TypedListViewNotif* notif;
 
 		static int CALLBACK compareFunc(LPARAM lParam1, LPARAM lParam2, LPARAM lParamSort)
 		{

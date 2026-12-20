@@ -48,7 +48,8 @@ class DirectoryListingFrame : public MDITabChildWindowImpl<DirectoryListingFrame
 	public InternetSearchBaseHandler,
 	public CMessageFilter,
 	protected NavigationBar::Callback,
-	protected SplitWndBase::Callback
+	protected SplitWndBase::Callback,
+	protected TypedListViewNotif
 {
 		static const int DEFAULT_PRIO = QueueItem::HIGHEST + 1;
 		static const int MAX_FAV_DIRS = 100;
@@ -121,6 +122,8 @@ class DirectoryListingFrame : public MDITabChildWindowImpl<DirectoryListingFrame
 		NOTIFY_HANDLER(IDC_DIRECTORIES, TVN_KEYDOWN, onKeyDownDirs)
 		NOTIFY_HANDLER(IDC_DIRECTORIES, TVN_SELCHANGED, onSelChangedDirectories)
 		NOTIFY_HANDLER(IDC_DIRECTORIES, NM_CUSTOMDRAW, onCustomDrawTree)
+		NOTIFY_CODE_HANDLER(HDN_ITEMCHANGED, onHeaderItemChanged)
+		NOTIFY_CODE_HANDLER(HDN_ENDDRAG, onHeaderItemChanged)
 		MESSAGE_HANDLER(WM_DESTROY, onDestroy)
 		MESSAGE_HANDLER(WM_ERASEBKGND, onEraseBackground)
 		MESSAGE_HANDLER(WM_CREATE, onCreate)
@@ -233,8 +236,9 @@ class DirectoryListingFrame : public MDITabChildWindowImpl<DirectoryListingFrame
 		LRESULT onClose(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM /*lParam*/, BOOL& bHandled);
 		LRESULT onTabContextMenu(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM lParam, BOOL& /*bHandled*/);
 		LRESULT onTabGetOptions(UINT, WPARAM, LPARAM lParam, BOOL&);
-		LRESULT onCustomDrawList(int /*idCtrl*/, LPNMHDR pnmh, BOOL& /*bHandled*/); // !fulDC!
-		LRESULT onCustomDrawTree(int /*idCtrl*/, LPNMHDR pnmh, BOOL& /*bHandled*/); // !fulDC!
+		LRESULT onCustomDrawList(int /*idCtrl*/, LPNMHDR pnmh, BOOL& /*bHandled*/);
+		LRESULT onCustomDrawTree(int /*idCtrl*/, LPNMHDR pnmh, BOOL& /*bHandled*/);
+		LRESULT onHeaderItemChanged(int /*idCtrl*/, LPNMHDR pnmh, BOOL& /*bHandled*/);
 		LRESULT onGenerateDcLst(WORD /*wNotifyCode*/, WORD wID, HWND /*hWndCtl*/, BOOL& /*bHandled*/);
 		LRESULT onShowDuplicates(WORD /*wNotifyCode*/, WORD wID, HWND /*hWndCtl*/, BOOL& /*bHandled*/);
 		LRESULT onGoToOriginal(WORD /*wNotifyCode*/, WORD wID, HWND /*hWndCtl*/, BOOL& /*bHandled*/);
@@ -371,6 +375,7 @@ class DirectoryListingFrame : public MDITabChildWindowImpl<DirectoryListingFrame
 		static DirectoryListingFrame* openWindow(DirectoryListing *dl, const HintedUser& user, int64_t speed, bool searchResults);
 		static DirectoryListingFrame* findFrameByID(uint64_t id);
 
+		void saveHeaderLayout();
 		void getFileItemColor(DirectoryListing::File::MaskType, COLORREF &fg, COLORREF &bg);
 		void getDirItemColor(DirectoryListing::Directory::MaskType flags, COLORREF &fg, COLORREF &bg);
 		void changeDir(const DirectoryListing::Directory* dir);
@@ -496,7 +501,7 @@ class DirectoryListingFrame : public MDITabChildWindowImpl<DirectoryListingFrame
 
 		uint64_t loadStartTime;
 		string fileName;
-		int64_t speed;      /**< Speed at which this file list was downloaded */
+		int64_t speed; // Speed at which this file list was downloaded
 
 		bool dclstFlag;
 		bool searchResultsFlag;
@@ -505,6 +510,7 @@ class DirectoryListingFrame : public MDITabChildWindowImpl<DirectoryListingFrame
 		bool loading;
 		bool refreshing;
 		bool listItemChanged;
+		bool enableHeaderNotif;
 
 		bool offline;
 		tstring lastHubName;
@@ -527,8 +533,13 @@ class DirectoryListingFrame : public MDITabChildWindowImpl<DirectoryListingFrame
 		typedef std::map<HWND, DirectoryListingFrame*> FrameMap;
 		static FrameMap activeFrames;
 		static uint64_t timeSetWindowTitle;
+		static DirectoryListingFrame* headerChangedFrame;
 
 		void on(SettingsManagerListener::ApplySettings) override;
+
+		// TypedListViewNotif
+		void columnToggled() override;
+
 		void redraw()
 		{
 			RedrawWindow(NULL, NULL, RDW_ERASE | RDW_INVALIDATE | RDW_UPDATENOW | RDW_ALLCHILDREN);
