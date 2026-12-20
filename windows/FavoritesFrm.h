@@ -200,7 +200,7 @@ class FavoriteHubsFrame :
 		void on(SettingsManagerListener::ApplySettings) override;
 
 		// ClientManagerListener
-		void on(ClientConnected, const Client* c) noexcept override
+		void on(LoggedIn, const Client* c) noexcept override
 		{
 			if (!GlobalState::isShuttingDown())
 				WinUtil::postSpeakerMsg(m_hWnd, HUB_CONNECTED, new string(c->getHubUrl()));

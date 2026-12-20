@@ -216,6 +216,7 @@ class ClientManager : public Speaker<ClientManagerListener>,
 		// ClientListener
 		void on(Connecting, const Client* c) noexcept override;
 		void on(Connected, const Client* c) noexcept override;
+		void on(LoggedIn, const Client* c) noexcept override;
 		void on(UserUpdated, const OnlineUserPtr& user) noexcept override;
 		void on(UserListUpdated, const ClientBase* c, const OnlineUserList&) noexcept override;
 		void on(ClientFailed, const Client*, const string&) noexcept override;

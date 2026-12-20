@@ -161,14 +161,15 @@ LRESULT FavoriteHubsFrame::onCreate(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM /*l
 	ctrlManageGroups.SetFont(Fonts::g_systemFont);
 
 	ctrlHubs.SetImageList(g_otherImage.getIconList(), LVSIL_SMALL);
-	ClientManager::getClientStatus(hubConnStatus);
 
 	FavoriteManager::getInstance()->addListener(this);
 	SettingsManager::instance.addListener(this);
 	ClientManager::getInstance()->addListener(this);
-	
+
+	ClientManager::getClientStatus(hubConnStatus);
+
 	createTimer(15000);
-	
+
 	fillList();
 
 	copyMenu.CreatePopupMenu();

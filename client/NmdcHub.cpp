@@ -1265,29 +1265,30 @@ void NmdcHub::lockParse(const char* buf, size_t len)
 
 void NmdcHub::helloParse(const string& param)
 {
-	if (!param.empty())
+	if (param.empty())
+		return;
+
+	OnlineUserPtr ou = getUser(param);
+	if (isMe(ou))
 	{
-		OnlineUserPtr ou = getUser(param);
-		if (isMe(ou))
+		if (isActive())
+			ou->getUser()->unsetFlag(User::NMDC_FILES_PASSIVE | User::NMDC_SEARCH_PASSIVE);
+		else
+			ou->getUser()->setFlag(User::NMDC_FILES_PASSIVE | User::NMDC_SEARCH_PASSIVE);
+
 		{
-			if (isActive())
-				ou->getUser()->unsetFlag(User::NMDC_FILES_PASSIVE | User::NMDC_SEARCH_PASSIVE);
-			else
-				ou->getUser()->setFlag(User::NMDC_FILES_PASSIVE | User::NMDC_SEARCH_PASSIVE);
-			
-			{
-				LOCK(csState);
-				if (state != STATE_IDENTIFY) return;
-				state = STATE_NORMAL;
-				connSuccess = true;
-			}
-			updateConnectionStatus(ConnectionStatus::SUCCESS);
-			updateUserCheckTime();
-			updateCounts(false);
-			version();
-			getNickList();
-			myInfo(true);
+			LOCK(csState);
+			if (state != STATE_IDENTIFY) return;
+			state = STATE_NORMAL;
+			connSuccess = true;
 		}
+		fire(ClientListener::LoggedIn(), this);
+		updateConnectionStatus(ConnectionStatus::SUCCESS);
+		updateUserCheckTime();
+		updateCounts(false);
+		version();
+		getNickList();
+		myInfo(true);
 	}
 }
 
@@ -1865,10 +1866,7 @@ void NmdcHub::updateMyInfoState(bool isMyInfo)
 		userListLoaded = true;
 	}
 	if (isMyInfo && myInfoState == WAITING_FOR_MYINFO)
-	{
 		myInfoState = MYINFO_LIST;
-		fire(ClientListener::LoggedIn(), this);
-	}
 }
 
 void NmdcHub::checkNick(string& nick) const noexcept

@@ -1296,6 +1296,11 @@ void ClientManager::on(Connected, const Client* c) noexcept
 	fire(ClientManagerListener::ClientConnected(), c);
 }
 
+void ClientManager::on(LoggedIn, const Client* c) noexcept
+{
+	fire(ClientManagerListener::LoggedIn(), c);
+}
+
 void ClientManager::on(UserUpdated, const OnlineUserPtr& ou) noexcept
 {
 	addAsyncOnlineUserUpdated(ou);

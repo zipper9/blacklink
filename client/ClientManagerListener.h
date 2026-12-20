@@ -16,8 +16,8 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 
-#ifndef DCPLUSPLUS_DCPP_CLIENT_MANAGER_LISTENER_H
-#define DCPLUSPLUS_DCPP_CLIENT_MANAGER_LISTENER_H
+#ifndef CLIENT_MANAGER_LISTENER_H_
+#define CLIENT_MANAGER_LISTENER_H_
 
 #include "forward.h"
 #include "noexcept.h"
@@ -32,7 +32,7 @@ class ClientManagerListener
 		{
 			enum { TYPE = I };
 		};
-		
+
 		typedef X<0> UserConnected;
 		typedef X<1> UserUpdated;
 		typedef X<2> UserDisconnected;
@@ -41,9 +41,15 @@ class ClientManagerListener
 		typedef X<5> ClientUpdated;
 		typedef X<6> ClientDisconnected;
 		typedef X<7> ClientConnecting;
-		
-		typedef enum { SEARCH_MISS = 0, SEARCH_PARTIAL_HIT, SEARCH_HIT } SearchReply;
-		
+		typedef X<8> LoggedIn;
+
+		enum SearchReply
+		{
+			SEARCH_MISS,
+			SEARCH_PARTIAL_HIT,
+			SEARCH_HIT
+		};
+
 		/** User online in at least one hub */
 		virtual void on(UserConnected, const UserPtr&) noexcept { }
 		virtual void on(UserUpdated, const OnlineUserPtr&) noexcept { }
@@ -55,6 +61,7 @@ class ClientManagerListener
 		virtual void on(ClientUpdated, const Client*) noexcept { }
 		virtual void on(ClientDisconnected, const Client*) noexcept { }
 		virtual void on(ClientConnecting, const Client*) noexcept { }
+		virtual void on(LoggedIn, const Client*) noexcept { }
 };
 
-#endif // !defined(CLIENT_MANAGER_LISTENER_H)
+#endif // CLIENT_MANAGER_LISTENER_H_
