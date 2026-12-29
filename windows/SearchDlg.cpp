@@ -11,6 +11,7 @@
 #include "../client/Util.h"
 #include "../client/SearchManager.h"
 #include "../client/BusyCounter.h"
+#include <regex>
 
 #ifdef OSVER_WIN_XP
 #include "../client/SysVersion.h"
@@ -124,6 +125,13 @@ LRESULT SearchDlg::onInitDialog(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM /*lPara
 	return 0;
 }
 
+void SearchDlg::showInputError(ResourceManager::Strings error)
+{
+	COMBOBOXINFO inf = { sizeof(inf) };
+	ctrlText.GetComboBoxInfo(&inf);
+	WinUtil::showInputError(inf.hwndItem, TSTRING_I(error));
+}
+
 LRESULT SearchDlg::onCloseCmd(WORD /*wNotifyCode*/, WORD wID, HWND /*hWndCtl*/, BOOL& /*bHandled*/)
 {
 	if (wID == IDOK)
@@ -134,18 +142,29 @@ LRESULT SearchDlg::onCloseCmd(WORD /*wNotifyCode*/, WORD wID, HWND /*hWndCtl*/, 
 		int fileType = ctrlFileType.GetCurSel();
 		if (fileType == FILE_TYPE_TTH && !Util::isTigerHashString(text))
 		{
-			COMBOBOXINFO inf = { sizeof(inf) };
-			ctrlText.GetComboBoxInfo(&inf);
-			WinUtil::showInputError(inf.hwndItem, TSTRING(INVALID_TTH));
+			showInputError(R_(INVALID_TTH));
 			return 0;
+		}
+
+		options.matchCase = ctrlMatchCase.GetCheck() == BST_CHECKED;
+		options.regExp = ctrlRegExp.GetCheck() == BST_CHECKED;
+		if (options.regExp)
+		{
+			try
+			{
+				std::regex(text, options.matchCase ? std::regex::flag_type() : std::regex_constants::icase);
+			}
+			catch (...)
+			{
+				showInputError(R_(INVALID_REG_EXP));
+				return 0;
+			}
 		}
 
 		const auto* ss = SettingsManager::instance.getUiSettings();
 		lastSearches.addItem(ts, ss->getInt(Conf::SEARCH_HISTORY));
 		lastSearches.save(e_FileListSearchHistory);
 		options.text = std::move(text);
-		options.matchCase = ctrlMatchCase.GetCheck() == BST_CHECKED;
-		options.regExp = ctrlRegExp.GetCheck() == BST_CHECKED;
 		options.fileType = fileType;
 
 		WinUtil::getWindowText(ctrlMinSize, ts);

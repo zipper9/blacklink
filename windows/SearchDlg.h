@@ -109,6 +109,7 @@ class SearchDlg : public CDialogImpl<SearchDlg>
 		CImageList imgSearchTypes;
 
 		void checkTTH(const tstring& str);
+		void showInputError(ResourceManager::Strings error);
 };
 
 #endif /* SEARCH_DLG_H */
