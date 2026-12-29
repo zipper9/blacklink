@@ -440,7 +440,7 @@ void ListPopup::drawItem(HDC hdc, const RECT& rc, int index)
 		rcDraw.right = rc.right - marginText.cxRightWidth;
 		HGDIOBJ oldFont = SelectObject(hdc, (item.flags & IF_DEFAULT) ? hFontBold : hFont);
 		UX.pDrawThemeText(hTheme, hdc, partId, stateId, item.text.c_str(), (int) item.text.length(),
-			DT_SINGLELINE | DT_LEFT | DT_VCENTER | DT_HIDEPREFIX | DT_END_ELLIPSIS, 0, &rcDraw);
+			DT_SINGLELINE | DT_LEFT | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS, 0, &rcDraw);
 		SelectObject(hdc, oldFont);
 	}
 	else
@@ -496,7 +496,7 @@ void ListPopup::drawItem(HDC hdc, const RECT& rc, int index)
 		int oldMode = SetBkMode(hdc, TRANSPARENT);
 		COLORREF oldColor = SetTextColor(hdc, textColor);
 		DrawText(hdc, item.text.c_str(), (int) item.text.length(),
-			&rcDraw, DT_SINGLELINE | DT_LEFT | DT_VCENTER | DT_HIDEPREFIX | DT_END_ELLIPSIS);
+			&rcDraw, DT_SINGLELINE | DT_LEFT | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
 		SelectObject(hdc, oldFont);
 		SetBkMode(hdc, oldMode);
 		SetTextColor(hdc, oldColor);

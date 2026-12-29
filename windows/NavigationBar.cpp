@@ -316,7 +316,7 @@ void NavigationBar::updateAutoWidth(HDC hdc)
 			if (!item.text.empty())
 			{
 				CRect rc(0, 0, 0, 0);
-				DrawText(hdc, item.text.c_str(), (int) item.text.length(), &rc, DT_SINGLELINE | DT_CALCRECT);
+				DrawText(hdc, item.text.c_str(), (int) item.text.length(), &rc, DT_NOPREFIX | DT_SINGLELINE | DT_CALCRECT);
 				item.autoWidth = rc.Width() + paddingLeft + paddingRight;
 				if (item.flags & BF_ARROW) item.autoWidth += glyphSize;
 			}
@@ -481,7 +481,7 @@ void NavigationBar::drawThemeButton(HDC hdc, const RECT& rcButton, const Item& i
 			rcText.bottom += yoffset;
 		}
 		UX.pDrawThemeText(themeToolbar.hTheme, hdc, partId, stateId, item.text.c_str(), (int) item.text.length(),
-			DT_SINGLELINE | DT_LEFT | DT_VCENTER | DT_END_ELLIPSIS, 0, &rcText);
+			DT_NOPREFIX | DT_SINGLELINE | DT_LEFT | DT_VCENTER | DT_END_ELLIPSIS, 0, &rcText);
 		SelectObject(hdc, oldFont);
 		if (item.flags & BF_ARROW)
 		{
@@ -567,7 +567,7 @@ void NavigationBar::drawButton(HDC hdc, const RECT& rcClient, Item& item)
 				rcText.right += xoffset;
 				rcText.bottom += yoffset;
 			}
-			DrawText(hdc, item.text.c_str(), (int) item.text.length(), &rcText, DT_SINGLELINE | DT_LEFT | DT_VCENTER | DT_END_ELLIPSIS);
+			DrawText(hdc, item.text.c_str(), (int) item.text.length(), &rcText, DT_NOPREFIX | DT_SINGLELINE | DT_LEFT | DT_VCENTER | DT_END_ELLIPSIS);
 			SelectObject(hdc, oldFont);
 			if (item.flags & BF_ARROW)
 			{
