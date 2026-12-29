@@ -1,3 +1,17 @@
+/*
+Written in 2019 by David Blackman and Sebastiano Vigna (vigna@acm.org)
+
+To the extent possible under law, the author has dedicated all copyright
+and related and neighboring rights to this software to the public domain
+worldwide. This software is distributed without any warranty.
+
+See <http://creativecommons.org/publicdomain/zero/1.0/>.
+
+Original source is available at:
+
+https://prng.di.unimi.it/
+*/
+
 #include "stdinc.h"
 #include "Random.h"
 #include "Locks.h"
@@ -8,15 +22,7 @@
 #include "TimeUtil.h"
 #endif
 
-/* Below is a high-speed random number generator with much
-   better granularity than the CRT one in msvc...(no, I didn't
-   write it...see copyright) */
-/* Copyright (C) 1997 Makoto Matsumoto and Takuji Nishimura.
-   Any feedback is very welcome. For any question, comments,
-   see http://www.math.keio.ac.jp/matumoto/emt.html or email
-   matumoto@math.keio.ac.jp */
-
-static Util::MT19937 randState;
+static Util::Xoshiro128pp randState;
 static FastCriticalSection csRandState;
 
 // No locking!
@@ -50,14 +56,22 @@ void Util::randBytes(void* buf, size_t size, bool secure)
 #endif
 	LOCK(csRandState);
 	for (size_t i = 0; i < size; ++i)
-		((uint8_t *) buf)[i] = (uint8_t) randState.getValue();
+		((uint8_t *) buf)[i] = (uint8_t) (randState.getValue() >> 11);
 }
 
-void Util::MT19937::randomize()
+void Util::Xoshiro128pp::randomize()
 {
 #ifdef HAVE_OPENSSL
-	RAND_pseudo_bytes((unsigned char*) mt, sizeof(mt));
-	mti = N;
+	for (;;)
+	{
+		RAND_pseudo_bytes((unsigned char*) state, sizeof(state));
+		uint32_t check = 0;
+		for (int i = 0; i < STATE_SIZE; i++)
+			check |= state[i];
+		if (check)
+			break;
+	}
+	initialized = true;
 #else
 	uint32_t seed = 0;
 	while (seed == 0)
@@ -66,66 +80,30 @@ void Util::MT19937::randomize()
 #endif
 }
 
-void Util::MT19937::setSeed(uint32_t seed)
+void Util::Xoshiro128pp::setSeed(uint32_t seed)
 {
-	/* setting initial seeds to mt[N] using         */
-	/* the generator Line 25 of Table 1 in          */
-	/* [KNUTH 1981, The Art of Computer Programming */
-	/*    Vol. 2 (2nd Ed.), pp102]                  */
-	mt[0] = seed;
-	for (mti = 1; mti < N; mti++)
-		mt[mti] = 69069 * mt[mti-1];
-	mti = N;
+	if (!seed) seed = 42;
+	state[0] = seed;
+	for (int i = 1; i < STATE_SIZE; ++i)
+		state[i] = 69069 * state[i-1];
+	initialized = true;
 }
 
-/* Period parameters */
-#define M 397
-#define MATRIX_A 0x9908b0df   /* constant vector a */
-#define UPPER_MASK 0x80000000 /* most significant w-r bits */
-#define LOWER_MASK 0x7fffffff /* least significant r bits */
-
-/* Tempering parameters */
-#define TEMPERING_MASK_B 0x9d2c5680
-#define TEMPERING_MASK_C 0xefc60000
-#define TEMPERING_SHIFT_U(y)  (y >> 11)
-#define TEMPERING_SHIFT_S(y)  (y << 7)
-#define TEMPERING_SHIFT_T(y)  (y << 15)
-#define TEMPERING_SHIFT_L(y)  (y >> 18)
-
-uint32_t Util::MT19937::getValue()
+static inline uint32_t rotl(uint32_t x, int k)
 {
-	uint32_t y;
-	/* mag01[x] = x * MATRIX_A  for x=0,1 */
+	return (x << k) | (x >> (32 - k));
+}
 
-	if (mti >= N)   /* generate N words at one time */
-	{
-		static const uint32_t mag01[2] = {0x0, MATRIX_A};
-		int kk;
-
-		if (mti == N + 1)
-			randomize();
-
-		for (kk = 0; kk < N - M; kk++)
-		{
-			y = (mt[kk] & UPPER_MASK) | (mt[kk + 1] & LOWER_MASK);
-			mt[kk] = mt[kk + M] ^ (y >> 1) ^ mag01[y & 0x1];
-		}
-		for (; kk < N - 1; kk++)
-		{
-			y = (mt[kk] & UPPER_MASK) | (mt[kk + 1] & LOWER_MASK);
-			mt[kk] = mt[kk + (M - N)] ^ (y >> 1) ^ mag01[y & 0x1];
-		}
-		y = (mt[N - 1] & UPPER_MASK) | (mt[0] & LOWER_MASK);
-		mt[N - 1] = mt[M - 1] ^ (y >> 1) ^ mag01[y & 0x1];
-
-		mti = 0;
-	}
-
-	y = mt[mti++];
-	y ^= TEMPERING_SHIFT_U(y);
-	y ^= TEMPERING_SHIFT_S(y) & TEMPERING_MASK_B;
-	y ^= TEMPERING_SHIFT_T(y) & TEMPERING_MASK_C;
-	y ^= TEMPERING_SHIFT_L(y);
-
-	return y;
+uint32_t Util::Xoshiro128pp::getValue()
+{
+	if (!initialized) randomize();
+	const uint32_t result = rotl(state[0] + state[3], 7) + state[0];
+	const uint32_t t = state[1] << 9;
+	state[2] ^= state[0];
+	state[3] ^= state[1];
+	state[1] ^= state[2];
+	state[0] ^= state[3];
+	state[2] ^= t;
+	state[3] = rotl(state[3], 11);
+	return result;
 }

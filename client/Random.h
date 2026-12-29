@@ -22,12 +22,11 @@ namespace Util
 		return rand(high - low) + low;
 	}
 
-	struct MT19937
+	struct Xoshiro128pp
 	{
-		static const int N = 624;
-
-		uint32_t mt[N + 1];
-		int mti = N + 1;
+		static const int STATE_SIZE = 4;
+		uint32_t state[STATE_SIZE];
+		bool initialized = false;
 
 		void randomize();
 		void setSeed(uint32_t seed);
